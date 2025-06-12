@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { arrivalProbs } from "../../model/solver";
 import DeparturePlot from "./DeparturePlot";
-import { LTrip } from "../../model/trips/syntax";
 import { compileTrip } from "../../model";
+import { planIteneraries, tripFromItinerary } from "../planning/planning";
 
 type DepartureData = {
   name: string;
@@ -34,13 +34,16 @@ function refineSamples(data: DepartureData[]): DepartureData[] {
 const hours = Array.from({ length: 12 }, (_, i) => i + 1);
 const minutes = Array.from({ length: 12 }, (_, i) => i * 5);
 
-const Departures = ({ trips, at }: { trips: LTrip[], at: Date }) => {
+const Departures = ({ from, to, at }: { from: string, to: string, at: Date }) => {
   const initDate = new Date(localStorage.getItem("arriveBy") ?? at);
   const [hour, setHour] = useState(initDate.getHours() % 12 || 12);
   const [minute, setMinute] = useState(Math.floor(initDate.getMinutes() / 5) * 5);
   const [data, setData] = useState<DepartureData[]>([]);
 
   const recalculate = async () => {
+    const itins = await planIteneraries(from, to, at);
+    const trips = itins.map(tripFromItinerary);
+
     const now = new Date();
     const today = new Date(now);
     const tomorrow = new Date(now);
@@ -77,7 +80,7 @@ const Departures = ({ trips, at }: { trips: LTrip[], at: Date }) => {
 
   useEffect(() => {
     recalculate();
-  }, [trips, at]);
+  }, [from, to, at]);
 
   return <>
     {data.map(({ name, samples }) =>

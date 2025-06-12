@@ -3,11 +3,10 @@ import Arrivals from '../viz/Arrivals';
 import Departures from '../viz/Departures';
 import Parallax from './Parallax';
 import { Exp } from '../../model/prob/syntax';
-import { LTrip } from '../../model/trips/syntax';
 
 export type Trip = { exp: Exp, name: string };
 
-function Trips({ trips }: { trips: LTrip[] }) {
+function Trips({ from, to, at }: { from: string, to: string, at: Date }) {
   const [departures, setDepartures] = useState<boolean>(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -18,8 +17,8 @@ function Trips({ trips }: { trips: LTrip[] }) {
     <div id="plots" ref={scrollRef}>
       <Parallax scrollRef={scrollRef}>
         {departures ?
-          <Departures trips={trips} at={new Date()} /> :
-          <Arrivals trips={trips} at={new Date()} />
+          <Departures from={from} to={to} at={at} /> :
+          <Arrivals from={from} to={to} at={at} />
         }
       </Parallax>
     </div>
@@ -27,6 +26,5 @@ function Trips({ trips }: { trips: LTrip[] }) {
 
 };
 
-export default memo(Trips, (prevProps, nextProps) =>
-  prevProps.trips.map(t => t.name).join("XXX") ===
-    nextProps.trips.map(t => t.name).join("XXX"));
+export default memo(Trips);
+

@@ -44,6 +44,7 @@ const plan = async (from: { lat: number; lon: number }, to: { lat: number; lon: 
             from { name lat lon stop { gtfsId name } }
             to { name lat lon stop { gtfsId name } }
             route { gtfsId shortName longName }
+            legGeometry { length points }
           }
         }
       }
@@ -59,44 +60,42 @@ const plan = async (from: { lat: number; lon: number }, to: { lat: number; lon: 
   const { data, errors } = await res.json();
   if (errors) throw new Error(JSON.stringify(errors));
 
-  const edges = data.planConnection.edges;
-  const itineraries = edges.map((e: any) => e.node);
+  const itineraries: Itinerary[] = data.planConnection.edges.map((e: any) =>
+    e.node);
 
-  return itineraries;
+  const key = (i: Itinerary) =>
+    JSON.stringify(i.legs.map(({ from: { name: from }, to: { name: to } }) =>
+      ({ from, to })))
+  const unique = [...new Map(itineraries.map((i: Itinerary) =>
+    [key(i), i])).values()];
+  return unique;
 };
 
-export const tripsFor = memo(async (from: string, to: string, start: Date): Promise<LTrip[]> => {
+export const planIteneraries = memo(async (from: string, to: string, start: Date): Promise<Itinerary[]> => {
   const f = await geocode(from);
   const t = await geocode(to);
-  const itins = await plan(f, t, start);
-  const allTrips: LTrip[] = itins
-    // Get rid of this silly just-walk leg
-    .filter(i => i.legs.some(l => l.mode !== "WALK"))
-    .map((itin: Itinerary) => {
-      const stop = (stop: Stop) =>
-        ({ id: stop.gtfsId.split(":")[1], name: stop.name });
-      const steps = itin.legs.map<Step>((l: Leg) =>
-        l.mode === "WALK"
-          ? { kind: "walk", for: Math.round(l.duration / 60) }
-          : {
-              kind: "leg",
-              from: stop(l.from.stop!),
-              to: stop(l.to.stop!),
-              marginalMinutes: Math.round(l.duration / 60)
-            });
-      const shortRoute = (r: string | LegRoute | undefined): string =>
-        typeof r === "string" ? r : r?.shortName ?? r?.longName ?? "";
-      const part = (l: Leg) => l.mode === "WALK" ?
-        l.duration / 60 > 10 ? `Walk` : "" : shortRoute(l.route);
-      const summary = itin.legs.map(part)
-        .filter((s: string) => s !== "")
-        .join(", ");
-      return { name: summary, exp: { kind: "seq", steps } };
-    });
-  if (allTrips.length === 0)
-    throw new Error(`No trips found from ${from} to ${to} at ${start}`);
-  const deduped = [...new Map(
-    allTrips.map(i => [JSON.stringify(i), i])).values()];
-  return deduped;
+  return await plan(f, t, start);
 });
+
+export const tripFromItinerary = (itin: Itinerary): LTrip => {
+  const stop = (stop: Stop) =>
+    ({ id: stop.gtfsId.split(":")[1], name: stop.name });
+  const steps = itin.legs.map<Step>((l: Leg) =>
+    l.mode === "WALK"
+      ? { kind: "walk", for: Math.round(l.duration / 60) }
+      : {
+          kind: "leg",
+          from: stop(l.from.stop!),
+          to: stop(l.to.stop!),
+          marginalMinutes: Math.round(l.duration / 60)
+        });
+  const shortRoute = (r: string | LegRoute | undefined): string =>
+    typeof r === "string" ? r : r?.shortName ?? r?.longName ?? "";
+  const part = (l: Leg) => l.mode === "WALK" ?
+    l.duration / 60 > 10 ? `Walk` : "" : shortRoute(l.route);
+  const summary = itin.legs.map(part)
+    .filter((s: string) => s !== "")
+    .join(", ");
+  return { name: summary, exp: { kind: "seq", steps } };
+};
 
