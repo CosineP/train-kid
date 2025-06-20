@@ -63,13 +63,16 @@ const plan = async (from: { lat: number; lon: number }, to: { lat: number; lon: 
   const itineraries: Itinerary[] = data.planConnection.edges.map((e: any) =>
     e.node);
 
+  return uniqueItineraries(itineraries);
+};
+
+export const uniqueItineraries = (itineraries: Itinerary[]): Itinerary[] => {
   const key = (i: Itinerary) =>
     JSON.stringify(i.legs.map(({ from: { name: from }, to: { name: to } }) =>
       ({ from, to })))
-  const unique = [...new Map(itineraries.map((i: Itinerary) =>
+  return [...new Map(itineraries.map((i: Itinerary) =>
     [key(i), i])).values()];
-  return unique;
-};
+}
 
 export const planIteneraries = memo(async (from: string, to: string, start: Date): Promise<Itinerary[]> => {
   const f = await geocode(from);
