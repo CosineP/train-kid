@@ -4,6 +4,7 @@ import { arrivalsWithDominators, optionsSummary, sortedByArrival } from "../../m
 import { planItineraries as planItineraries } from "../planning/planning";
 import { evaluateTrip, SolvedTrip } from "../../model";
 import type { Located } from '../components/LocationInput';
+import { DirectionsAppLink } from "../components/DirectionsAppLink";
 
 const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) => {
   const [data, setData] = useState<SolvedTrip[]>([]);
@@ -51,6 +52,7 @@ const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) =>
     </div>
     <div id="plots">
       <ArrivalPlots trips={data.filter(t => t.dominator)} startAt={at} />
+      <DirectionsAppLink from={from.name} to={to.name} />
       <h2>Other options (don't take these)</h2>
       <ArrivalPlots trips={data.filter(t => !t.dominator)} startAt={at} />
     </div>

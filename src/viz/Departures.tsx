@@ -5,6 +5,8 @@ import { compileTrip } from "../../model";
 import { planItineraries, tripFromItinerary } from "../planning/planning";
 import { departuresWithDominators } from "../../model/analysis";
 import type { Located } from '../components/LocationInput';
+import React from "react";
+import { DirectionsAppLink } from "../components/DirectionsAppLink";
 
 type DepartureData = {
   name: string;
@@ -68,8 +70,9 @@ const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located,
     {inProgress &&
       <div style={{ padding: "1em" }}>⏳ Analyzing the options...</div>}
     {dominators.map(({ name, samples }) =>
-      <div key={name}><DeparturePlot name={name} probs={samples} /></div>
+      <React.Fragment key={name}><DeparturePlot name={name} probs={samples} /></React.Fragment>
     )}
+    <DirectionsAppLink from={from.name} to={to.name} />
     {nondominators.length > 0 && <>
       <h2>Other options (don't use these)</h2>
       {nondominators.map(({ name, samples }) =>

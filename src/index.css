@@ -12,6 +12,10 @@ body {
   min-height: 100vh;
 }
 
+h2 {
+  margin: .4em 0;
+}
+
 a {
   color: pink;
 }
@@ -56,7 +60,7 @@ pre {
   opacity: .5;
 }
 
-input, button {
+input, button, .button {
   border: none;
   padding: 0.6em 1.2em;
   margin: 0.2em;
@@ -66,14 +70,18 @@ input, button {
   font-family: inherit;
   transition: border-color 0.25s;
 }
+a.button {
+  text-decoration: none;
+  display: inline-block;
+}
 input[type="text"], button {
   width: calc(100% - .2em);
   box-sizing: border-box;
 }
-button {
+button, .button {
   background-color: #5c0645;
 }
-button:hover, button:focus {
+button:hover, button:focus, .button:focus {
   background-color: #a3197e;
 }
 input[type="text"] {
@@ -81,16 +89,4 @@ input[type="text"] {
 }
 input:hover, input:focus {
   background-color: #29021e;
-}
-
-#viewport-border {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  border: 1em solid black;
-  box-sizing: border-box;
-  pointer-events: none;
-  z-index: 1;
 }
