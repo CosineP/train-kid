@@ -2,34 +2,57 @@ import { useEffect, useState } from "react";
 import ArrivalPlots from "./ArrivalPlots";
 import { dominators, optionsSummary, sortedByArrival } from "../../model/analysis";
 import { planItineraries as planItineraries } from "../planning/planning";
-import { evaluateItineraries, SolvedTrip } from "../../model";
+import { evaluateTrip, SolvedTrip } from "../../model";
 import type { Located } from '../components/LocationInput';
 
 const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) => {
   const [data, setData] = useState<SolvedTrip[]>([]);
   const [summary, setSummary] = useState<string>("");
-  useEffect(() => { (async () => {
-    if (!from || !to || !at) {
-      return;
-    }
-    setSummary("");
-    const itineraries = await planItineraries(from, to, at);
-    if (itineraries.length === 0) {
-      return;
-    }
-    const solved = await evaluateItineraries(itineraries, at);
-    console.log(dominators(sortedByArrival(solved)));
-    const data = dominators(sortedByArrival(solved)).filter(t => t.dominator);
-    setData(data);
-    setSummary(optionsSummary(data))
-  })() }, [from, to, at]);
-  
+  const [inProgress, setInProgress] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setData([]);
+      setSummary("");
+      setInProgress(true);
+      if (!from || !to || !at) {
+        setInProgress(false);
+        return;
+      }
+      const itineraries = await planItineraries(from, to, at);
+      if (itineraries.length === 0) {
+        setInProgress(false);
+        return;
+      }
+      const solved: SolvedTrip[] = [];
+      for (let i = 0; i < itineraries.length; i++) {
+        if (cancelled) return;
+        const trip = await evaluateTrip(itineraries[i], at);
+        if (trip) {
+          solved.push(trip);
+          setData([...solved]); // update UI as each trip is solved
+        }
+      }
+      if (cancelled) return;
+      // Only run analysis after all are solved
+      const doms = dominators(sortedByArrival(solved));
+      setData(doms);
+      setSummary(optionsSummary(doms.filter(t => t.dominator)));
+      setInProgress(false);
+    })();
+    return () => { cancelled = true; };
+  }, [from, to, at]);
+
   return <>
-    {summary && <div style={{ padding: "1em" }}>
+    {<div>
       <h2>What to do</h2>
+      {inProgress && <div style={{ padding: "1em" }}>⏳ Analyzing the options...</div>}
       <p>{summary}</p>
     </div>}
-    <ArrivalPlots trips={data} startAt={at} />
+    <ArrivalPlots trips={data.filter(t => t.dominator)} startAt={at} />
+    <h2>Other options (don't take these)</h2>
+    <ArrivalPlots trips={data.filter(t => !t.dominator)} startAt={at} />
   </>;
 };
 

@@ -34,29 +34,35 @@ function refineSamples(data: DepartureData[]): DepartureData[] {
 
 const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located, at: Date, arrivalTime: Date }) => {
   const [data, setData] = useState<DepartureData[]>([]);
-
-  const recalculate = async () => {
-    const itins = await planItineraries(from, to, at);
-    const trips = itins.map(tripFromItinerary);
-    const departures = await Promise.all(trips.map(async trip => {
-      const compiled = await compileTrip(trip, at);
-      return {
-        name: trip.name,
-        samples: arrivalProbs(compiled.exp, at, arrivalTime),
-      }
-    }));
-    setData(refineSamples(departures));
-  };
+  const [inProgress, setInProgress] = useState(false);
 
   useEffect(() => {
-    recalculate();
+    let cancelled = false;
+    (async () => {
+      setData([]);
+      setInProgress(true);
+      const itins = await planItineraries(from, to, at);
+      const trips = itins.map(tripFromItinerary);
+      const departures: DepartureData[] = [];
+      for (let i = 0; i < trips.length; i++) {
+        if (cancelled) return;
+        const compiled = await compileTrip(trips[i], at);
+        const samples = arrivalProbs(compiled.exp, at, arrivalTime);
+        departures.push({ name: trips[i].name, samples });
+        setData(refineSamples([...departures]));
+      }
+      setInProgress(false);
+    })();
+    return () => { cancelled = true; };
   }, [from, to, at, arrivalTime]);
 
-  return <>
+  return <div id="plots">
+    {inProgress &&
+      <div style={{ padding: "1em" }}>⏳ Analyzing the options...</div>}
     {data.map(({ name, samples }) =>
       <div key={name}><DeparturePlot name={name} probs={samples} /></div>
     )}
-  </>;
+  </div>;
 };
 
 export default Departures;
