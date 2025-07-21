@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import ArrivalPlots from "./ArrivalPlots";
-import { dominators, optionsSummary, sortedByArrival } from "../../model/analysis";
+import { arrivalsWithDominators, optionsSummary, sortedByArrival } from "../../model/analysis";
 import { planItineraries as planItineraries } from "../planning/planning";
 import { evaluateTrip, SolvedTrip } from "../../model";
 import type { Located } from '../components/LocationInput';
@@ -36,7 +36,7 @@ const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) =>
       }
       if (cancelled) return;
       // Only run analysis after all are solved
-      const doms = dominators(sortedByArrival(solved));
+      const doms = arrivalsWithDominators(sortedByArrival(solved));
       setData(doms);
       setSummary(optionsSummary(doms.filter(t => t.dominator)));
       setInProgress(false);
@@ -45,14 +45,15 @@ const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) =>
   }, [from, to, at]);
 
   return <>
-    {<div>
+    <div>
       <h2>What to do</h2>
-      {inProgress && <div style={{ padding: "1em" }}>⏳ Analyzing the options...</div>}
-      <p>{summary}</p>
-    </div>}
-    <ArrivalPlots trips={data.filter(t => t.dominator)} startAt={at} />
-    <h2>Other options (don't take these)</h2>
-    <ArrivalPlots trips={data.filter(t => !t.dominator)} startAt={at} />
+      <p>{inProgress ? "⏳ Analyzing the options..." : summary}</p>
+    </div>
+    <div id="plots">
+      <ArrivalPlots trips={data.filter(t => t.dominator)} startAt={at} />
+      <h2>Other options (don't take these)</h2>
+      <ArrivalPlots trips={data.filter(t => !t.dominator)} startAt={at} />
+    </div>
   </>;
 };
 

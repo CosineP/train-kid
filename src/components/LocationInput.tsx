@@ -99,7 +99,7 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
   }
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div>
       {showDropdown && (
         <div style={overlayStyle} onClick={handleBlur}>
           <input

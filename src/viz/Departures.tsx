@@ -3,6 +3,7 @@ import { arrivalProbs } from "../../model/solver";
 import DeparturePlot from "./DeparturePlot";
 import { compileTrip } from "../../model";
 import { planItineraries, tripFromItinerary } from "../planning/planning";
+import { departuresWithDominators } from "../../model/analysis";
 import type { Located } from '../components/LocationInput';
 
 type DepartureData = {
@@ -33,35 +34,48 @@ function refineSamples(data: DepartureData[]): DepartureData[] {
 }
 
 const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located, at: Date, arrivalTime: Date }) => {
-  const [data, setData] = useState<DepartureData[]>([]);
+  const [departures, setDepartures] = useState<DepartureData[]>([]);
   const [inProgress, setInProgress] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setData([]);
+      setDepartures([]);
       setInProgress(true);
       const itins = await planItineraries(from, to, at);
       const trips = itins.map(tripFromItinerary);
-      const departures: DepartureData[] = [];
+      const newDepartures: DepartureData[] = [];
       for (let i = 0; i < trips.length; i++) {
         if (cancelled) return;
         const compiled = await compileTrip(trips[i], at);
         const samples = arrivalProbs(compiled.exp, at, arrivalTime);
-        departures.push({ name: trips[i].name, samples });
-        setData(refineSamples([...departures]));
+        newDepartures.push({ name: trips[i].name, samples });
+        setDepartures(refineSamples([...newDepartures]));
       }
       setInProgress(false);
     })();
     return () => { cancelled = true; };
   }, [from, to, at, arrivalTime]);
 
+  // Inline dominator analysis for rendering
+  const doms = departuresWithDominators(departures.map(d => d.samples));
+  const withNames = departures.map((d, i) => ({ ...d, dominator: doms[i]?.dominator }));
+  console.log(withNames);
+  const dominators = withNames.filter(d => d.dominator);
+  const nondominators = withNames.filter(d => !d.dominator);
+
   return <div id="plots">
     {inProgress &&
       <div style={{ padding: "1em" }}>⏳ Analyzing the options...</div>}
-    {data.map(({ name, samples }) =>
+    {dominators.map(({ name, samples }) =>
       <div key={name}><DeparturePlot name={name} probs={samples} /></div>
     )}
+    {nondominators.length > 0 && <>
+      <h2>Other options (don't use these)</h2>
+      {nondominators.map(({ name, samples }) =>
+        <div key={name}><DeparturePlot name={name} probs={samples} /></div>
+      )}
+    </>}
   </div>;
 };
 
