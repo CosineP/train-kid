@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import ArrivalPlots from "./ArrivalPlots";
 import { dominators, optionsSummary, sortedByArrival } from "../../model/analysis";
-import { planIteneraries as planItineraries } from "../planning/planning";
+import { planItineraries as planItineraries } from "../planning/planning";
 import { evaluateItineraries, SolvedTrip } from "../../model";
+import type { Located } from '../components/LocationInput';
 
-const Arrivals = ({ from, to, at }: { from: string, to: string, at: Date }) => {
+const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) => {
   const [data, setData] = useState<SolvedTrip[]>([]);
   const [summary, setSummary] = useState<string>("");
   useEffect(() => { (async () => {

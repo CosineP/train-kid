@@ -30,18 +30,18 @@ textarea {
 }
 
 #plots {
-  padding-top: 200px;
-  margin-top: -200px;
-  margin: -200px -20px 0;
   overflow-x: auto;
 }
 .plot {
   width: max-content;
   pointer-events: none;
 }
+svg {
+  display: block;
+}
 .floating {
   position: sticky;
-  left: 60vw;
+  left: 20vw;
   display: inline-block;
   margin: 0;
   text-shadow: 0 0 5px var(--primary);
@@ -66,21 +66,17 @@ input, button {
   font-family: inherit;
   transition: border-color 0.25s;
 }
+input[type="text"], button {
+  width: calc(100% - .2em);
+  box-sizing: border-box;
+}
 button {
-  min-width: 8em;
-  cursor: pointer;
   background-color: #5c0645;
 }
 button:hover, button:focus {
   background-color: #a3197e;
 }
-button:disabled {
-  background-color: #a3197e;
-  transform: translateY(-2px);
-}
-input {
-  width: calc(100% - .2em);
-  box-sizing: border-box;
+input[type="text"] {
   background-color: #1a0113;
 }
 input:hover, input:focus {

@@ -1,12 +1,13 @@
 import { LTrip, Step } from "../../model/trips/syntax";
 import { Itinerary, Leg, LegRoute, Stop } from "@opentripplanner/types";
 import { memo } from "../../model/util";
+import type { Located } from '../components/LocationInput';
 
 const NOMINATIM = "https://nominatim.openstreetmap.org/search";
 
 const OTP: string = import.meta.env.VITE_OTP_URL ?? "/otp/gtfs/v1";
 
-const geocode = memo(async (q: string) => {
+export const geocode = memo(async (q: string) => {
   const url = `${NOMINATIM}?format=jsonv2&q=${encodeURIComponent(q)},ma`;
   const res = await fetch(url, { headers: { "User-Agent": "Train Kid" } });
   const [first] = (await res.json()) as { lat: string; lon: string; display_name: string }[];
@@ -14,11 +15,11 @@ const geocode = memo(async (q: string) => {
   return {
     lat: parseFloat(first.lat),
     lon: parseFloat(first.lon),
-    name: first.display_name,
+    name: q,
   };
 });
 
-const plan = async (from: { lat: number; lon: number }, to: { lat: number; lon: number }, start: Date): Promise<Itinerary[]> => {
+const plan = async (from: Located, to: Located, start: Date): Promise<Itinerary[]> => {
   const query = `
   {
     planConnection(
@@ -74,10 +75,8 @@ export const uniqueItineraries = (itineraries: Itinerary[]): Itinerary[] => {
     [key(i), i])).values()];
 }
 
-export const planIteneraries = memo(async (from: string, to: string, start: Date): Promise<Itinerary[]> => {
-  const f = await geocode(from);
-  const t = await geocode(to);
-  return await plan(f, t, start);
+export const planItineraries = memo(async (from: Located, to: Located, start: Date): Promise<Itinerary[]> => {
+  return await plan(from, to, start);
 });
 
 export const tripFromItinerary = (itin: Itinerary): LTrip => {

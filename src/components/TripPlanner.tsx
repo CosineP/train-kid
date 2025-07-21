@@ -1,25 +1,57 @@
 import { FormEvent, useState } from 'react';
-import Trips from './Trips';
+import Arrivals from '../viz/Arrivals';
+import Departures from '../viz/Departures';
+import TimeSelector from './TimeSelector';
+import LocationInput, { Located } from './LocationInput';
 
 function TripPlanner() {
-  const [from, setFrom] = useState<string>("");
-  const [to, setTo] = useState<string>("");
-  const [confirmedFrom, setConfirmedFrom] = useState<string>("");
-  const [confirmedTo, setConfirmedTo] = useState<string>("");
+  const [from, setFrom] = useState<Located | null>(null);
+  const [to, setTo] = useState<Located | null>(null);
+  const [arrivalTime, setArrivalTime] = useState<Date | null>(null);
+  const [useArrivalTime, setUseArrivalTime] = useState(false);
   const [at, setAt] = useState<Date>(new Date());
+  const [confirmedFrom, setConfirmedFrom] = useState<Located | null>(null);
+  const [confirmedTo, setConfirmedTo] = useState<Located | null>(null);
+  const [confirmedArrival, setConfirmedArrival] = useState<Date | null>(null);
+
+  // Previously, we limited planning to times no more than 2 hours in the future.
+  // That logic is now removed, but could be re-added here if needed.
+
   const submit = (e: FormEvent) => {
+    e.preventDefault();
     setConfirmedFrom(from);
     setConfirmedTo(to);
+    setConfirmedArrival(useArrivalTime ? arrivalTime : null);
     setAt(new Date());
-    e.preventDefault();
   }
   return <>
-    <form onSubmit={submit}>
-      <input type="text" placeholder="From" value={from} onChange={(e) => setFrom(e.target.value)} name="location" autoComplete="location search" />
-      <input type="text" placeholder="To" value={to} onChange={(e) => setTo(e.target.value)} name="location" autoComplete="location search" />
-      <button type="submit">Get me there fast</button>
+    <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '0.5em' }}>
+      <LocationInput
+        located={from}
+        onSelect={loc => setFrom(loc)}
+        placeholder="From"
+      />
+      <LocationInput
+        located={to}
+        onSelect={loc => setTo(loc)}
+        placeholder="To"
+      />
+      <div style={{ opacity: useArrivalTime ? 1 : 0.5, fontSize: '1.2em', padding: '0.5em' }}>
+        <input id="useArrivalTime" type="checkbox" checked={useArrivalTime} onChange={(e) => setUseArrivalTime(e.target.checked)} />{' '}
+        <label htmlFor="useArrivalTime">
+          Arrive by{' '}
+          <TimeSelector
+            value={arrivalTime}
+            onChange={(date: Date) => { setArrivalTime(date); setUseArrivalTime(true); }}
+          />
+        </label>
+      </div>
+      <button type="submit">Plan my trip.</button>
     </form>
-    <Trips from={confirmedFrom} to={confirmedTo} at={at} />
+    {confirmedFrom && confirmedTo && (confirmedArrival
+      ? <Departures from={confirmedFrom} to={confirmedTo} at={at} arrivalTime={confirmedArrival} />
+      : <Arrivals from={confirmedFrom} to={confirmedTo} at={at} />
+    )}
   </>;
 }
 
