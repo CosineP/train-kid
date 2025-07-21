@@ -1,9 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './components/App.tsx'
-import { setPrimaryColor } from './util.ts';
-
-setPrimaryColor();
 
 const init = () =>
   createRoot(document.getElementById('root')!).render(

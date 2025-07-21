@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useRef } from 'react';
 import * as d3 from 'd3';
-import { primaryColor } from '../util';
+import { getPrimaryColor } from '../util';
 
 export type DepartureProb = [Date, number];
 type DeparturePlotProps = {
@@ -95,7 +95,7 @@ const DeparturePlot: React.FC<DeparturePlotProps> = memo(
         .attr('y', height * 0.2)
         .attr('text-anchor', 'end')
         .attr('font-size', '1em')
-        .attr('fill', primaryColor)
+        .attr('fill', getPrimaryColor())
         .text(name);
     }, [name, probs, width, height]);
 

@@ -1,8 +1,7 @@
 import { CSSProperties } from "react";
-import { primaryColor } from "../util";
+import { getPrimaryColor } from "../util";
 
 const style: CSSProperties = {
-  background: primaryColor,
   margin: "1em 0 0 0",
   color: "black",
   padding: "1em",
@@ -10,7 +9,7 @@ const style: CSSProperties = {
 };
 
 export const DirectionsAppLink = ({ from, to }: { from: string, to: string }) =>
-  <a className="button" href={`transit://directions?from=${from},ma&to=${to},ma`} style={style}>
+  <a className="button" href={`transit://directions?from=${from},ma&to=${to},ma`} style={{ ...style, background: getPrimaryColor() }}>
     <img src="/transit-app.svg" style={{ height: "2em", display: "block" }} />
     Detailed directions
   </a>;

@@ -1,6 +1,6 @@
 import React, { memo, useRef, useEffect } from 'react';
 import * as d3 from 'd3';
-import { primaryColor } from '../util';
+import { getPrimaryColor } from '../util';
 
 interface QuantileDotPlotProps {
   buckets: [string, number][];
@@ -64,7 +64,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale }
         .attr('x2', x)
         .attr('y1', margin.top)
         .attr('y2', height + margin.top)
-        .attr('stroke', primaryColor)
+        .attr('stroke', getPrimaryColor())
         .attr('stroke-width', 1.5);
 
       gTicks.append('text')
@@ -72,7 +72,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale }
         .attr('y', height + margin.top + 12)
         .attr('transform', `rotate(-45, ${x}, ${height + margin.top + 12})`)
         .attr('text-anchor', 'end')
-        .attr('fill', primaryColor)
+        .attr('fill', getPrimaryColor())
         .style('font-size', '1em')
         .style('font-weight', 'bold')
         .text(label);
