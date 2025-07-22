@@ -14,7 +14,7 @@ interface LocationInputProps {
 }
 
 const STORAGE_KEY = 'locations-v1';
-const CURRENT_LOCATION = '📍 Current location';
+export const CURRENT_LOCATION = '📍 Current location';
 
 function getSavedLocations(): Located[] {
   return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');

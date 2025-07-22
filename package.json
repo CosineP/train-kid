@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@capacitor/android": "^7.4.2",
+    "@capacitor/core": "^7.4.2",
     "d3": "^7.9.0",
     "mbta-client": "^1.1.10",
     "papaparse": "^5.4.1",
@@ -19,6 +21,8 @@
     "typescript-parsec": "^0.3.4"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.4.2",
     "@eslint/js": "^9.9.0",
     "@opentripplanner/types": "^6.5.3",
     "@types/d3": "^7.4.3",
