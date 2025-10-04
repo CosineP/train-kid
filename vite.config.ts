@@ -25,6 +25,11 @@ export default defineConfig(({}) => ({
         target: 'https://trainkid.boston',
         changeOrigin: true,
       },
+      '/mbta-gtfs': {
+        target: 'https://cdn.mbta.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/mbta-gtfs/, '/MBTA_GTFS.zip'),
+      },
     },
   }
 }));
