@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { arrivalProbs } from "../../model/solver";
+import { arrivalProbs } from "../workers/solverWorker";
 import DeparturePlot from "./DeparturePlot";
 import { compileTrip } from "../../model";
 import { planItineraries, tripFromItinerary } from "../planning/planning";
@@ -50,7 +50,7 @@ const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located,
       for (let i = 0; i < trips.length; i++) {
         if (cancelled) return;
         const compiled = await compileTrip(trips[i], at);
-        const samples = arrivalProbs(compiled.exp, at, arrivalTime);
+        const samples = await arrivalProbs(compiled.exp, at, arrivalTime);
         newDepartures.push({ name: trips[i].name, samples });
         setDepartures(refineSamples([...newDepartures]));
       }

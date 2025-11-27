@@ -1,0 +1,112 @@
+import type { Exp } from '../../model/solvers/common';
+
+type ArrivalTimesResult = { samples: Date[]; errors: number; name: string };
+type ArrivalProbsResult = [Date, number][];
+
+class SolverWorker {
+  private worker: Worker;
+  private pendingRequests = new Map<string, {
+    resolve: (value: any) => void;
+    reject: (error: Error) => void;
+  }>();
+  private requestIdCounter = 0;
+
+  constructor() {
+    // Vite handles worker imports
+    this.worker = new Worker(new URL('./solver.worker.ts', import.meta.url), { type: 'module' });
+    this.worker.onmessage = (e) => {
+      const response = e.data;
+      const pending = this.pendingRequests.get(response.id);
+      if (!pending) {
+        console.warn('Received response for unknown request:', response.id);
+        return;
+      }
+      this.pendingRequests.delete(response.id);
+
+      if (response.type === 'error') {
+        pending.reject(new Error(response.error));
+      } else if (response.type === 'arrivalTimes') {
+        const result: ArrivalTimesResult = {
+          samples: response.result.samples.map((s: string) => new Date(s)),
+          errors: response.result.errors,
+          name: response.result.name,
+        };
+        pending.resolve(result);
+      } else if (response.type === 'arrivalProbs') {
+        const result: ArrivalProbsResult = response.result.map((item: [string, number]) => {
+          const [date, prob] = item;
+          return [new Date(date), prob] as [Date, number];
+        });
+        pending.resolve(result);
+      }
+    };
+
+    this.worker.onerror = (error) => {
+      console.error('Worker error:', error);
+      // Reject all pending requests
+      for (const [id, pending] of this.pendingRequests.entries()) {
+        pending.reject(new Error(`Worker error: ${error.message || 'Unknown error'}`));
+      }
+      this.pendingRequests.clear();
+    };
+  }
+
+  private generateId(): string {
+    return `req_${this.requestIdCounter++}_${Date.now()}`;
+  }
+
+  async arrivalTimes(exp: Exp, start: Date): Promise<ArrivalTimesResult> {
+    const id = this.generateId();
+    return new Promise((resolve, reject) => {
+      this.pendingRequests.set(id, { resolve, reject });
+      this.worker.postMessage({
+        type: 'arrivalTimes',
+        id,
+        exp,
+        start: start.toISOString(),
+      });
+    });
+  }
+
+  async arrivalProbs(exp: Exp, now: Date, arrival: Date): Promise<ArrivalProbsResult> {
+    const id = this.generateId();
+    return new Promise((resolve, reject) => {
+      this.pendingRequests.set(id, { resolve, reject });
+      this.worker.postMessage({
+        type: 'arrivalProbs',
+        id,
+        exp,
+        now: now.toISOString(),
+        arrival: arrival.toISOString(),
+      });
+    });
+  }
+
+  terminate() {
+    this.worker.terminate();
+    // Reject all pending requests
+    for (const [id, pending] of this.pendingRequests.entries()) {
+      pending.reject(new Error('Worker terminated'));
+    }
+    this.pendingRequests.clear();
+  }
+}
+
+// Singleton instance
+let workerInstance: SolverWorker | null = null;
+
+export function getSolverWorker(): SolverWorker {
+  if (!workerInstance) {
+    workerInstance = new SolverWorker();
+  }
+  return workerInstance;
+}
+
+export async function arrivalTimes(exp: Exp, start: Date): Promise<ArrivalTimesResult> {
+  return getSolverWorker().arrivalTimes(exp, start);
+}
+
+export async function arrivalProbs(exp: Exp, now: Date, arrival: Date): Promise<ArrivalProbsResult> {
+  return getSolverWorker().arrivalProbs(exp, now, arrival);
+}
+
