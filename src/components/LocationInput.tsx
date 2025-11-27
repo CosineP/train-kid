@@ -9,7 +9,7 @@ export type Located = {
 
 interface LocationInputProps {
   located: Located | null;
-  onSelect: (loc: Located) => void;
+  onSelect: (promise: Promise<Located>) => void;
   placeholder?: string;
 }
 
@@ -43,7 +43,6 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
   const [input, setInput] = useState(located && located.name !== CURRENT_LOCATION ? located.name : '');
   const [showDropdown, setShowDropdown] = useState(false);
   const [saved, setSaved] = useState<Located[]>([]);
-  const [loadingLocation, setLoadingLocation] = useState(false);
 
   useEffect(() => {
     setSaved(getSavedLocations());
@@ -64,36 +63,37 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
 
   const handleSelectCurrent = () => {
     setShowDropdown(false);
-    setLoadingLocation(true);
     setInput(CURRENT_LOCATION);
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        setLoadingLocation(false);
-        const currentLoc = {
-          name: CURRENT_LOCATION,
-          lat: pos.coords.latitude,
-          lon: pos.coords.longitude,
-        };
-        onSelect(currentLoc);
-      },
-      err => {
-        setLoadingLocation(false);
-        throw new Error(`${err}`);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+    const promise = new Promise<Located>((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const currentLoc = {
+            name: CURRENT_LOCATION,
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+          };
+          resolve(currentLoc);
+        },
+        err => {
+          reject(new Error(`${err}`));
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+    onSelect(promise);
   };
 
-  const handleBlur = async (e: React.MouseEvent) => {
+  const handleBlur = (e: React.MouseEvent) => {
     // Click on the "background" element, not one of the buttons
     if (e.target === e.currentTarget) {
       setShowDropdown(false);
       if (input && input !== located?.name) {
-        setLoadingLocation(true);
-        const located = await geocode(input);
-        setLoadingLocation(false);
-        saveLocation(located);
-        onSelect(located);
+        const promise = (async () => {
+          const located = await geocode(input);
+          saveLocation(located);
+          return located;
+        })();
+        onSelect(promise);
       }
     }
   }
@@ -122,7 +122,7 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
           {filtered.map(loc => (
             <button 
               key={loc.name} 
-              onClick={() => { onSelect(loc); setShowDropdown(false); }}
+              onClick={() => { onSelect(Promise.resolve(loc)); setShowDropdown(false); }}
             >
               {loc.name}
             </button>
@@ -137,7 +137,6 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
           autoComplete="off"
           readOnly
         />
-      <div style={{ position: "absolute", right: ".5em", top: "0.8em" }}>{loadingLocation ? "⏳" : ""}</div>
     </div>
   );
 };

@@ -13,14 +13,19 @@ function TripPlanner() {
   const [confirmedFrom, setConfirmedFrom] = useState<Located | null>(null);
   const [confirmedTo, setConfirmedTo] = useState<Located | null>(null);
   const [confirmedArrival, setConfirmedArrival] = useState<Date | null>(null);
+  const [fromPromise, setFromPromise] = useState<Promise<Located> | null>(null);
+  const [toPromise, setToPromise] = useState<Promise<Located> | null>(null);
 
   // Previously, we limited planning to times no more than 2 hours in the future.
   // That logic is now removed, but could be re-added here if needed.
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setConfirmedFrom(from);
-    setConfirmedTo(to);
+    // Wait for any pending geocoding operations to complete
+    const finalFrom = fromPromise ? await fromPromise : from;
+    const finalTo = toPromise ? await toPromise : to;
+    setConfirmedFrom(finalFrom);
+    setConfirmedTo(finalTo);
     setConfirmedArrival(useArrivalTime ? arrivalTime : null);
     setAt(new Date());
   }
@@ -28,12 +33,18 @@ function TripPlanner() {
     <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '0.5em' }}>
       <LocationInput
         located={from}
-        onSelect={loc => setFrom(loc)}
+        onSelect={promise => {
+          setFromPromise(promise);
+          promise.then(loc => setFrom(loc));
+        }}
         placeholder="From"
       />
       <LocationInput
         located={to}
-        onSelect={loc => setTo(loc)}
+        onSelect={promise => {
+          setToPromise(promise);
+          promise.then(loc => setTo(loc));
+        }}
         placeholder="To"
       />
       <div style={{ opacity: useArrivalTime ? 1 : 0.5, fontSize: '1.2em', padding: '0.5em' }}>
