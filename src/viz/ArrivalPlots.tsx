@@ -16,7 +16,10 @@ const ArrivalPlots = ({ trips, startAt }:
       </div>
       <QDP
         scale={height}
-        buckets={buckets} />
+        buckets={buckets}
+        leaveBy={trip.leaveBy}
+        startAt={startAt} />
+      <pre>{trip.leaveBy?.toISOString()}</pre>
       {/* TODO: QDP should accept data, not strings. Ew. And then,
       I would like the description to be rendered in the svg, in the right
       position, with a little line indicating it. */}

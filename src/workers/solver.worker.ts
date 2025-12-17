@@ -1,4 +1,4 @@
-import { arrivalTimes, arrivalProbs } from '../../model/solver';
+import { arrivalTimes, arrivalProbs, leaveBy } from '../../model/solver';
 import type { Exp } from '../../model/solvers/common';
 
 type ArrivalTimesRequest = {
@@ -16,12 +16,20 @@ type ArrivalProbsRequest = {
   arrival: string; // ISO string
 };
 
-type SolverRequest = ArrivalTimesRequest | ArrivalProbsRequest;
+type LeaveByRequest = {
+  type: 'leaveBy';
+  id: string;
+  exp: Exp;
+  now: string; // ISO string
+  n: number;
+};
+
+type SolverRequest = ArrivalTimesRequest | ArrivalProbsRequest | LeaveByRequest;
 
 type ArrivalTimesResponse = {
   type: 'arrivalTimes';
   id: string;
-  result: { samples: string[]; errors: number; name: string }; // dates as ISO strings
+  result: { samples: string[]; errors: number; name: string; leaveBy: string | null }; // dates as ISO strings
 };
 
 type ArrivalProbsResponse = {
@@ -30,7 +38,13 @@ type ArrivalProbsResponse = {
   result: [string, number][]; // dates as ISO strings
 };
 
-type SolverResponse = ArrivalTimesResponse | ArrivalProbsResponse | { type: 'error'; id: string; error: string };
+type LeaveByResponse = {
+  type: 'leaveBy';
+  id: string;
+  result: string | null; // date as ISO string or null
+};
+
+type SolverResponse = ArrivalTimesResponse | ArrivalProbsResponse | LeaveByResponse | { type: 'error'; id: string; error: string };
 
 self.onmessage = async (e: MessageEvent<SolverRequest>) => {
   const request = e.data;
@@ -46,6 +60,7 @@ self.onmessage = async (e: MessageEvent<SolverRequest>) => {
           samples: result.samples.map(d => d.toISOString()),
           errors: result.errors,
           name: result.name,
+          leaveBy: result.leaveBy ? result.leaveBy.toISOString() : null,
         },
       };
       self.postMessage(response);
@@ -57,6 +72,15 @@ self.onmessage = async (e: MessageEvent<SolverRequest>) => {
         type: 'arrivalProbs',
         id: request.id,
         result: result.map(([date, prob]) => [date.toISOString(), prob]),
+      };
+      self.postMessage(response);
+    } else if (request.type === 'leaveBy') {
+      const now = new Date(request.now);
+      const result = leaveBy(request.exp, now, request.n);
+      const response: LeaveByResponse = {
+        type: 'leaveBy',
+        id: request.id,
+        result: result ? result.toISOString() : null,
       };
       self.postMessage(response);
     }

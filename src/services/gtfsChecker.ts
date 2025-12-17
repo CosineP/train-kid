@@ -5,10 +5,10 @@
 
 import { useState, useEffect } from 'react';
 
-// Use the proxied endpoint in development, direct URL in production
-const GTFS_URL = import.meta.env.DEV 
-  ? '/mbta-gtfs'  // Proxy through Vite dev server
-  : 'https://cdn.mbta.com/MBTA_GTFS.zip';  // Direct URL in production
+// Always use the proxied endpoint to avoid CORS issues
+// In development: Vite proxy handles this
+// In production: Server must proxy /mbta-gtfs to https://cdn.mbta.com/MBTA_GTFS.zip
+const GTFS_URL = '/mbta-gtfs';
 
 const LAST_MODIFIED_FILE = '/gtfs-last-modified.txt';
 
@@ -44,6 +44,8 @@ export async function checkGTFSUpdate(): Promise<GTFSUpdateInfo> {
     const lastKnownHeader = await getLastKnownHeader();
     
     // Make a HEAD request to check the current Last-Modified header
+    // Note: Both fetch() and XMLHttpRequest are subject to CORS restrictions.
+    // The MBTA CDN doesn't send CORS headers, so we must use a proxy.
     const response = await fetch(GTFS_URL, {
       method: 'HEAD',
       headers: lastKnownHeader ? {

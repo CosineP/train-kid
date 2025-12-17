@@ -1,13 +1,16 @@
 import React, { memo, useRef, useEffect } from 'react';
 import * as d3 from 'd3';
 import { getPrimaryColor } from '../util';
+import { timeOnly } from '../../model/util';
 
 interface QuantileDotPlotProps {
   buckets: [string, number][];
   scale: number;
+  leaveBy: Date | null;
+  startAt: Date;
 }
 
-const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale }) => {
+const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale, leaveBy, startAt }) => {
   const ref = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -79,6 +82,23 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale }
 
     });
 
+    // Draw leaveBy line if available
+    if (leaveBy) {
+      const leaveByFormatted = timeOnly(leaveBy);
+      // Find the bucket index that matches the leaveBy time
+      const leaveByIndex = buckets.findIndex(([timeStr]) => timeStr === leaveByFormatted);
+      if (leaveByIndex >= 0) {
+        const x = leaveByIndex * cellSize + cellSize / 2;
+        svg.append('line')
+          .attr('x1', x)
+          .attr('x2', x)
+          .attr('y1', margin.top)
+          .attr('y2', height + margin.top)
+          .attr('stroke', '#96ffaf')
+          .attr('stroke-width', 1);
+      }
+    }
+
     svg.append('defs')
       .append('filter')
         .attr('id', 'glow') // was blur-everything
@@ -96,7 +116,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale }
 
     svg.attr('filter', 'url(#glow)');
 
-  }, [buckets, scale]);
+  }, [buckets, scale, leaveBy, startAt]);
 
   return <svg ref={ref} />;
 });

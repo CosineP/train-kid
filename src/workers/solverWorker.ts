@@ -1,7 +1,8 @@
 import type { Exp } from '../../model/solvers/common';
 
-type ArrivalTimesResult = { samples: Date[]; errors: number; name: string };
+type ArrivalTimesResult = { samples: Date[]; errors: number; name: string; leaveBy: Date | null };
 type ArrivalProbsResult = [Date, number][];
+type LeaveByResult = Date | null;
 
 class SolverWorker {
   private worker: Worker;
@@ -30,6 +31,7 @@ class SolverWorker {
           samples: response.result.samples.map((s: string) => new Date(s)),
           errors: response.result.errors,
           name: response.result.name,
+          leaveBy: response.result.leaveBy ? new Date(response.result.leaveBy) : null,
         };
         pending.resolve(result);
       } else if (response.type === 'arrivalProbs') {
@@ -37,6 +39,9 @@ class SolverWorker {
           const [date, prob] = item;
           return [new Date(date), prob] as [Date, number];
         });
+        pending.resolve(result);
+      } else if (response.type === 'leaveBy') {
+        const result: LeaveByResult = response.result ? new Date(response.result) : null;
         pending.resolve(result);
       }
     };
@@ -82,6 +87,20 @@ class SolverWorker {
     });
   }
 
+  async leaveBy(exp: Exp, now: Date, n: number = 0): Promise<LeaveByResult> {
+    const id = this.generateId();
+    return new Promise((resolve, reject) => {
+      this.pendingRequests.set(id, { resolve, reject });
+      this.worker.postMessage({
+        type: 'leaveBy',
+        id,
+        exp,
+        now: now.toISOString(),
+        n,
+      });
+    });
+  }
+
   terminate() {
     this.worker.terminate();
     // Reject all pending requests
@@ -108,5 +127,9 @@ export async function arrivalTimes(exp: Exp, start: Date): Promise<ArrivalTimesR
 
 export async function arrivalProbs(exp: Exp, now: Date, arrival: Date): Promise<ArrivalProbsResult> {
   return getSolverWorker().arrivalProbs(exp, now, arrival);
+}
+
+export async function leaveBy(exp: Exp, now: Date, n: number = 0): Promise<LeaveByResult> {
+  return getSolverWorker().leaveBy(exp, now, n);
 }
 

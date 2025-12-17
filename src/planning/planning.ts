@@ -5,7 +5,9 @@ import type { Located } from '../components/LocationInput';
 
 const NOMINATIM = "https://nominatim.openstreetmap.org/search";
 
-const OTP: string = import.meta.env.VITE_OTP_URL ?? "/otp/gtfs/v1";
+// TODO: This was configured for offline development - commenting out for now
+// const OTP: string = import.meta.env.VITE_OTP_URL ?? "/otp/gtfs/v1";
+const OTP: string = import.meta.env.VITE_OTP_URL ?? "https://trainkid.boston/otp/gtfs/v1";
 
 export const geocode = memo(async (q: string) => {
   const url = `${NOMINATIM}?format=jsonv2&q=${encodeURIComponent(q)},ma`;

@@ -1,5 +1,63 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`planning > OTP query: 6 Hollis Pl to 215 Forest Hills St, Boston 1`] = `
+{
+  "convertedTrips": [
+    {
+      "exp": {
+        "kind": "seq",
+        "steps": [
+          {
+            "for": 99,
+            "kind": "walk",
+          },
+        ],
+      },
+      "name": "Walk",
+    },
+  ],
+  "query": {
+    "from": {
+      "lat": 42.3516699,
+      "lon": -71.1348715,
+      "name": "6 Hollis Pl",
+    },
+    "startTime": "2025-03-12T18:17:00.000Z",
+    "to": {
+      "lat": 42.3051316,
+      "lon": -71.1036734,
+      "name": "215 Forest Hills St, Boston",
+    },
+  },
+  "rawItineraries": [
+    {
+      "legs": [
+        {
+          "duration": 5923,
+          "from": {
+            "lat": 42.3516699,
+            "lon": -71.1348715,
+            "name": "Origin",
+            "stop": null,
+          },
+          "legGeometry": {
+            "length": 559,
+          },
+          "mode": "WALK",
+          "route": null,
+          "to": {
+            "lat": 42.3051316,
+            "lon": -71.1036734,
+            "name": "Destination",
+            "stop": null,
+          },
+        },
+      ],
+    },
+  ],
+}
+`;
+
 exports[`planning to work > can plan on the orange line 1`] = `
 [
   {

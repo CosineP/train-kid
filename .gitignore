@@ -1,5 +1,3 @@
-# Vendored - not open source
-/model
 # My data is not under license even though it is available through
 # the frontend. Not including it in the repository just helps make
 # the licensing clearer.

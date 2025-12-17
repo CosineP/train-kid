@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { geocode } from '../planning/planning';
 
 export type Located = {
@@ -22,7 +22,9 @@ function getSavedLocations(): Located[] {
 
 function saveLocation(loc: Located) {
   const existing = getSavedLocations();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([loc, ...existing]));
+  // Move this location to the front, removing any previous entry with same name
+  const deduped = [loc, ...existing.filter(l => l.name !== loc.name)];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(deduped));
 }
 
 const overlayStyle: React.CSSProperties = {
@@ -43,6 +45,8 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
   const [input, setInput] = useState(located && located.name !== CURRENT_LOCATION ? located.name : '');
   const [showDropdown, setShowDropdown] = useState(false);
   const [saved, setSaved] = useState<Located[]>([]);
+  const [ignoreInputFilter, setIgnoreInputFilter] = useState(false);
+  const overlayInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setSaved(getSavedLocations());
@@ -53,13 +57,27 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
     if (located) setInput(located.name);
   }, [located]);
 
+  useEffect(() => {
+    if (showDropdown) {
+      setIgnoreInputFilter(true);
+      // Delay select to ensure element is mounted
+      requestAnimationFrame(() => {
+        overlayInputRef.current?.focus();
+        overlayInputRef.current?.select();
+      });
+    } else {
+      setIgnoreInputFilter(false);
+    }
+  }, [showDropdown]);
+
   // Filtered suggestions
-  const filtered = input.trim() && input !== CURRENT_LOCATION
+  const shouldFilter = !ignoreInputFilter && input.trim() && input !== CURRENT_LOCATION;
+  const filtered = shouldFilter
     ? saved.filter(l => l.name.toLowerCase().includes(input.trim().toLowerCase()))
     : saved;
 
-  // Show 'Current location' only if input is empty
-  const showCurrent = !input.trim();
+  // Show 'Current location' only if input is empty, unless we are ignoring input
+  const showCurrent = ignoreInputFilter || !input.trim();
 
   const handleSelectCurrent = () => {
     setShowDropdown(false);
@@ -106,8 +124,10 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
             type="text"
             placeholder={placeholder}
             value={input === CURRENT_LOCATION ? "" : input}
+            ref={overlayInputRef}
             onChange={e => {
               setInput(e.target.value);
+              setIgnoreInputFilter(false);
             }}
             autoComplete="off"
             autoFocus
@@ -116,13 +136,17 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
             <button 
               onClick={handleSelectCurrent}
             >
-              {CURRENT_LOCATION}
+              {located?.name === CURRENT_LOCATION && ignoreInputFilter ? '📍 Refresh location' : CURRENT_LOCATION}
             </button>
           )}
           {filtered.map(loc => (
             <button 
               key={loc.name} 
-              onClick={() => { onSelect(Promise.resolve(loc)); setShowDropdown(false); }}
+              onClick={() => { 
+                saveLocation(loc);
+                onSelect(Promise.resolve(loc)); 
+                setShowDropdown(false); 
+              }}
             >
               {loc.name}
             </button>
@@ -141,4 +165,4 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
   );
 };
 
-export default LocationInput; 
+export default LocationInput;
