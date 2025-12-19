@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import ArrivalPlots from "./ArrivalPlots";
 import { arrivalsWithDominators, optionsSummary, sortedByArrival } from "../../model/analysis";
 import { planItineraries as planItineraries } from "../planning/planning";
-import { evaluateTrip, SolvedTrip } from "../../model";
+import { computeTripArrivalTimes, prepareTripEvaluation, SolvedTrip } from "../../model";
 import type { Located } from '../components/LocationInput';
 import { DirectionsAppLink } from "../components/DirectionsAppLink";
 
@@ -26,17 +26,20 @@ const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) =>
         setInProgress(false);
         return;
       }
+      const preparingTrips = itineraries.map(itinerary =>
+        prepareTripEvaluation(itinerary, at));
       const solved: SolvedTrip[] = [];
-      for (let i = 0; i < itineraries.length; i++) {
+      for (const preparing of preparingTrips) {
         if (cancelled) return;
-        const trip = await evaluateTrip(itineraries[i], at);
-        if (trip) {
-          solved.push(trip);
-          setData([...solved]); // update UI as each trip is solved
-        }
+        const prepared = await preparing;
+        if (!prepared) continue;
+        const trip = await computeTripArrivalTimes(prepared, at);
+        solved.push(trip);
+        setData([...solved]); // update UI as each trip is solved
       }
       if (cancelled) return;
       // Only run analysis after all are solved
+      // TODO: I probably want to change this decision!
       const doms = arrivalsWithDominators(sortedByArrival(solved));
       setData(doms);
       setSummary(optionsSummary(doms.filter(t => t.dominator)));
