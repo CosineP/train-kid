@@ -47,11 +47,13 @@ const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located,
       const itins = await planItineraries(from, to, at);
       const trips = itins.map(tripFromItinerary);
       const newDepartures: DepartureData[] = [];
-      for (let i = 0; i < trips.length; i++) {
+      // Fire off all "compiles" at once (IO-bound)
+      const compilingTrips = trips.map(t => compileTrip(t, at));
+      for (const compiling of compilingTrips) {
         if (cancelled) return;
-        const compiled = await compileTrip(trips[i], at);
+        const compiled = await compiling;
         const samples = await arrivalProbs(compiled.exp, at, arrivalTime);
-        newDepartures.push({ name: trips[i].name, samples });
+        newDepartures.push({ name: compiled.name, samples });
         setDepartures(refineSamples([...newDepartures]));
       }
       setInProgress(false);
