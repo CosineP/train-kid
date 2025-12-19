@@ -1,5 +1,6 @@
 import { arrivalTimes, arrivalProbs, leaveBy } from '../../model/solver';
-import type { Exp } from '../../model/solvers/common';
+import { PMF } from '../../model/pmf';
+import type { Exp, Pred, Step } from '../../model/trips/syntax';
 
 type ArrivalTimesRequest = {
   type: 'arrivalTimes';
@@ -46,13 +47,44 @@ type LeaveByResponse = {
 
 type SolverResponse = ArrivalTimesResponse | ArrivalProbsResponse | LeaveByResponse | { type: 'error'; id: string; error: string };
 
+const revivePMF = (pmf: PMF | undefined): PMF | undefined => {
+  if (!pmf) return pmf;
+  return pmf instanceof PMF
+    ? pmf
+    // Structured cloning strips the prototype; rebuild it.
+    : new PMF(new Int32Array(pmf.support), new Float32Array(pmf.ps));
+};
+
+const revivePred = (pred: Pred): Pred => ({
+  ...pred,
+  D: revivePMF(pred.D),
+  A: revivePMF(pred.A),
+});
+
+const reviveStep = (step: Step): Step => {
+  if (step.kind === 'walk') return step;
+  return {
+    ...step,
+    preds: step.preds?.map(revivePred),
+    extendPMF: revivePMF(step.extendPMF),
+    marginalPMF: revivePMF(step.marginalPMF),
+  };
+};
+
+const reviveExp = (exp: Exp): Exp => {
+  switch (exp.kind) {
+    case 'seq':
+      return { kind: 'seq', steps: exp.steps.map(reviveStep) };
+  }
+};
+
 self.onmessage = async (e: MessageEvent<SolverRequest>) => {
   const request = e.data;
   
   try {
     if (request.type === 'arrivalTimes') {
       const start = new Date(request.start);
-      const result = arrivalTimes(request.exp, start);
+      const result = arrivalTimes(reviveExp(request.exp), start);
       const response: ArrivalTimesResponse = {
         type: 'arrivalTimes',
         id: request.id,
@@ -67,7 +99,7 @@ self.onmessage = async (e: MessageEvent<SolverRequest>) => {
     } else if (request.type === 'arrivalProbs') {
       const now = new Date(request.now);
       const arrival = new Date(request.arrival);
-      const result = arrivalProbs(request.exp, now, arrival);
+      const result = arrivalProbs(reviveExp(request.exp), now, arrival);
       const response: ArrivalProbsResponse = {
         type: 'arrivalProbs',
         id: request.id,
@@ -76,7 +108,7 @@ self.onmessage = async (e: MessageEvent<SolverRequest>) => {
       self.postMessage(response);
     } else if (request.type === 'leaveBy') {
       const now = new Date(request.now);
-      const result = leaveBy(request.exp, now, request.n);
+      const result = leaveBy(reviveExp(request.exp), now, request.n);
       const response: LeaveByResponse = {
         type: 'leaveBy',
         id: request.id,
@@ -93,4 +125,3 @@ self.onmessage = async (e: MessageEvent<SolverRequest>) => {
     self.postMessage(response);
   }
 };
-

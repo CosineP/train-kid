@@ -1,4 +1,5 @@
-import type { Exp } from '../../model/solvers/common';
+import type { Exp } from '../../model/trips/syntax';
+import * as directSolver from '../../model/solver';
 
 type ArrivalTimesResult = { samples: Date[]; errors: number; name: string; leaveBy: Date | null };
 type ArrivalProbsResult = [Date, number][];
@@ -122,14 +123,25 @@ export function getSolverWorker(): SolverWorker {
 }
 
 export async function arrivalTimes(exp: Exp, start: Date): Promise<ArrivalTimesResult> {
+  if (typeof Worker === 'undefined') {
+    // Tests / node: call stub directly (will throw/debugger as requested)
+    const result = await directSolver.arrivalTimes(exp, start);
+    return result as ArrivalTimesResult;
+  }
   return getSolverWorker().arrivalTimes(exp, start);
 }
 
 export async function arrivalProbs(exp: Exp, now: Date, arrival: Date): Promise<ArrivalProbsResult> {
+  if (typeof Worker === 'undefined') {
+    const result = await directSolver.arrivalProbs(exp, now, arrival);
+    return result as ArrivalProbsResult;
+  }
   return getSolverWorker().arrivalProbs(exp, now, arrival);
 }
 
 export async function leaveBy(exp: Exp, now: Date, n: number = 0): Promise<LeaveByResult> {
+  if (typeof Worker === 'undefined') {
+    return await directSolver.leaveBy(exp, now, n);
+  }
   return getSolverWorker().leaveBy(exp, now, n);
 }
-
