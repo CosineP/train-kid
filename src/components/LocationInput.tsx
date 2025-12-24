@@ -117,42 +117,7 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
   }
 
   return (
-    <div>
-      {showDropdown && (
-        <div style={overlayStyle} onClick={handleBlur}>
-          <input
-            type="text"
-            placeholder={placeholder}
-            value={input === CURRENT_LOCATION ? "" : input}
-            ref={overlayInputRef}
-            onChange={e => {
-              setInput(e.target.value);
-              setIgnoreInputFilter(false);
-            }}
-            autoComplete="off"
-            autoFocus
-          />
-          {showCurrent && (
-            <button 
-              onClick={handleSelectCurrent}
-            >
-              {located?.name === CURRENT_LOCATION && ignoreInputFilter ? '📍 Refresh location' : CURRENT_LOCATION}
-            </button>
-          )}
-          {filtered.map(loc => (
-            <button 
-              key={loc.name} 
-              onClick={() => { 
-                saveLocation(loc);
-                onSelect(Promise.resolve(loc)); 
-                setShowDropdown(false); 
-              }}
-            >
-              {loc.name}
-            </button>
-          ))}
-        </div>
-      )}
+    <>
       <input
           type="text"
           placeholder={placeholder}
@@ -161,7 +126,42 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
           autoComplete="off"
           readOnly
         />
-    </div>
+        {showDropdown && (
+          <div style={overlayStyle} onClick={handleBlur}>
+            <input
+              type="text"
+              placeholder={placeholder}
+              value={input === CURRENT_LOCATION ? "" : input}
+              ref={overlayInputRef}
+              onChange={e => {
+                setInput(e.target.value);
+                setIgnoreInputFilter(false);
+              }}
+              autoComplete="off"
+              autoFocus
+            />
+            {showCurrent && (
+              <button 
+                onClick={handleSelectCurrent}
+              >
+                {located?.name === CURRENT_LOCATION && ignoreInputFilter ? '📍 Refresh location' : CURRENT_LOCATION}
+              </button>
+            )}
+            {filtered.map(loc => (
+              <button 
+                key={loc.name} 
+                onClick={() => { 
+                  saveLocation(loc);
+                  onSelect(Promise.resolve(loc)); 
+                  setShowDropdown(false); 
+                }}
+              >
+                {loc.name}
+              </button>
+            ))}
+          </div>
+        )}
+    </>
   );
 };
 

@@ -12,8 +12,8 @@ const style: CSSProperties = {
 const locName = (l: string) => l === CURRENT_LOCATION ? "" : l;
 
 export const DirectionsAppLink = ({ from, to }: { from: string, to: string }) =>
-  <a className="button" href={`transit://directions?from=${locName(from)}&to=${locName(to)}`} style={{ ...style, background: getPrimaryColor() }}>
+  <div className="set-in"><a className="button" href={`transit://directions?from=${locName(from)}&to=${locName(to)}`} style={{ ...style, background: getPrimaryColor() }}>
     <img src="/transit-app.svg" style={{ height: "2em", display: "block" }} />
     Detailed directions
-  </a>;
+  </a></div>;
 

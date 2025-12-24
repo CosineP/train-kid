@@ -22,7 +22,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale, 
     const cellSize = 8;
     const height = cellSize * scale;
     const width = cellSize * buckets.length;
-    const margin = { top: 0, bottom: 42 };
+    const margin = { top: 0, bottom: 42, left: 35 };
 
     const data: { i: number; j: number }[] = [];
     const xLabels: string[] = [];
@@ -36,7 +36,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale, 
       }
     });
 
-    svg.attr('width', width)
+    svg.attr('width', width + margin.left)
       .attr('height', height + margin.top + margin.bottom)
       .style('background', 'transparent');
 
@@ -53,7 +53,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale, 
       .data(data)
       .enter()
       .append('circle')
-      .attr('cx', d => d.i * cellSize + cellSize / 2)
+      .attr('cx', d => d.i * cellSize + cellSize / 2 + margin.left)
       .attr('cy', d => (scale - 1 - d.j) * cellSize + cellSize / 2 + margin.top)
       .attr('r', cellSize * 0.45)
       .attr('fill', 'pink');
@@ -61,7 +61,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale, 
     const gTicks = svg.insert('g', 'circle');
 
     tickMap.ticks.forEach(([i, label]) => {
-      const x = i * cellSize + cellSize / 2;
+      const x = i * cellSize + cellSize / 2 + margin.left;
       gTicks.append('line')
         .attr('x1', x)
         .attr('x2', x)
@@ -88,7 +88,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale, 
       // Find the bucket index that matches the leaveBy time
       const leaveByIndex = buckets.findIndex(([timeStr]) => timeStr === leaveByFormatted);
       if (leaveByIndex >= 0) {
-        const x = leaveByIndex * cellSize + cellSize / 2;
+        const x = leaveByIndex * cellSize + cellSize / 2 + margin.left;
         svg.append('line')
           .attr('x1', x)
           .attr('x2', x)

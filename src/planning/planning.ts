@@ -53,7 +53,6 @@ const plan = async (from: Located, to: Located, start: Date): Promise<Itinerary[
       }
     }
   }`;
-  console.log(query);
   const res = await fetch(OTP, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

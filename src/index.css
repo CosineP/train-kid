@@ -24,8 +24,19 @@ a:active {
 }
 
 #root {
-  overflow-x: hidden;
-  padding: 20px;
+  overflow-x: scroll;
+  overscroll-behavior-x: none;
+}
+
+input, h1, h2, .set-in, p {
+  margin-left: 20px;
+  margin-right: 20px;
+  position: sticky;
+  left: 20px;
+}
+
+pre {
+  text-wrap: auto;
 }
 
 textarea {
@@ -33,20 +44,10 @@ textarea {
   height: 1000px;
 }
 
-#plots {
-  overflow-x: auto;
-}
-.plot {
-  width: max-content;
-  pointer-events: none;
-}
 svg {
   display: block;
 }
-.floating {
-  position: sticky;
-  left: 20vw;
-  display: inline-block;
+.glowing {
   margin: 0;
   text-shadow: 0 0 5px var(--primary);
 }
@@ -74,8 +75,8 @@ a.button {
   text-decoration: none;
   display: inline-block;
 }
-input[type="text"], button {
-  width: calc(100% - .2em);
+form > input[type="text"], form > button {
+  width: calc(100% - 40px);
   box-sizing: border-box;
 }
 button, .button {
@@ -83,6 +84,9 @@ button, .button {
 }
 button:hover, button:focus, .button:focus {
   background-color: #a3197e;
+}
+form > input[type="text"] {
+  margin-top: 1em;
 }
 input[type="text"] {
   background-color: #1a0113;

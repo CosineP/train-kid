@@ -49,16 +49,12 @@ const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) =>
   }, [from, to, at]);
 
   return <>
-    <div>
-      <h2>What to do</h2>
-      <p>{inProgress ? "⏳ Analyzing the options..." : summary}</p>
-    </div>
-    <div id="plots">
-      <ArrivalPlots trips={data.filter(t => t.dominator)} startAt={at} />
-      <DirectionsAppLink from={from.name} to={to.name} />
-      <h2>Other options (don't take these)</h2>
-      <ArrivalPlots trips={data.filter(t => !t.dominator)} startAt={at} />
-    </div>
+    <h2>What to do</h2>
+    <p>{inProgress ? "⏳ Analyzing the options..." : summary}</p>
+    <ArrivalPlots trips={data.filter(t => t.dominator)} startAt={at} />
+    <DirectionsAppLink from={from.name} to={to.name} />
+    <h2>Other options (don't take these)</h2>
+    <ArrivalPlots trips={data.filter(t => !t.dominator)} startAt={at} />
   </>;
 };
 

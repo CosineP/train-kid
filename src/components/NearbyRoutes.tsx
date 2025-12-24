@@ -21,7 +21,7 @@ type RouteWithStops = {
 
 const NearbyRoutes: React.FC = () => {
   const [routes, setRoutes] = useState<RouteWithStops[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [startAt, setStartAt] = useState<Date | null>(null);
 
@@ -163,31 +163,24 @@ const NearbyRoutes: React.FC = () => {
   }
 
   return (
-    <div>
-      {routes.map(({ route, stops, buckets, height }) => (
-        <div key={route.id} style={{ marginBottom: '2em' }}>
-          <div>
-            <strong>{route.attributes.short_name || route.attributes.long_name}</strong>
-            {' ('}
-            {stops.map(({ stop }, idx) => (
-              <span key={stop.id}>
-                {stop.attributes.name}
-                {idx < stops.length - 1 ? ', ' : ''}
-              </span>
-            ))}
-            {')'}
+    <>
+      <h1>Nearby Routes</h1>
+      {routes.map(({ route, buckets, height }) => (
+        <React.Fragment key={route.id}>
+          <h2 className="glowing">{route.attributes.short_name || route.attributes.long_name}</h2>
+          <div style={{marginLeft: "1em"}}>
+            {buckets && height && startAt && (
+              <QDP
+                scale={height}
+                buckets={buckets}
+                leaveBy={null}
+                startAt={startAt}
+              />
+            )}
           </div>
-          {buckets && height && startAt && (
-            <QDP
-              scale={height}
-              buckets={buckets}
-              leaveBy={null}
-              startAt={startAt}
-            />
-          )}
-        </div>
+        </React.Fragment>
       ))}
-    </div>
+    </>
   );
 };
 

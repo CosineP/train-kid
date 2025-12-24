@@ -68,7 +68,7 @@ const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located,
   const dominators = withNames.filter(d => d.dominator);
   const nondominators = withNames.filter(d => !d.dominator);
 
-  return <div id="plots">
+  return <>
     {inProgress &&
       <div style={{ padding: "1em" }}>⏳ Analyzing the options...</div>}
     {dominators.map(({ name, samples }) =>
@@ -81,7 +81,7 @@ const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located,
         <div key={name}><DeparturePlot name={name} probs={samples} /></div>
       )}
     </>}
-  </div>;
+  </>;
 };
 
 export default Departures;

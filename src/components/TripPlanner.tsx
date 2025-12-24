@@ -30,7 +30,7 @@ function TripPlanner() {
     setAt(new Date());
   }
   return <>
-    <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '0.5em' }}>
+    <form onSubmit={submit} style={{ marginTop: "20px", display: "contents" }}>
       <LocationInput
         located={from}
         onSelect={promise => {
@@ -47,7 +47,7 @@ function TripPlanner() {
         }}
         placeholder="To"
       />
-      <div style={{ opacity: useArrivalTime ? 1 : 0.5, fontSize: '1.2em', padding: '0.5em' }}>
+      <div style={{ opacity: useArrivalTime ? 1 : 0.5, fontSize: '1.2em', padding: '0.5em' }} className="set-in">
         <input id="useArrivalTime" type="checkbox" checked={useArrivalTime} onChange={(e) => setUseArrivalTime(e.target.checked)} />{' '}
         <label htmlFor="useArrivalTime">
           Arrive by{' '}
@@ -57,7 +57,7 @@ function TripPlanner() {
           />
         </label>
       </div>
-      <button type="submit">Plan my trip.</button>
+      <button type="submit" className="set-in">Plan my trip.</button>
     </form>
     {confirmedFrom && confirmedTo && (confirmedArrival
       ? <Departures from={confirmedFrom} to={confirmedTo} at={at} arrivalTime={confirmedArrival} />
