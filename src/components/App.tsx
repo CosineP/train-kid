@@ -2,6 +2,7 @@ import React from 'react';
 import TripPlanner from './TripPlanner';
 import FlashMessage from './FlashMessage';
 import { useGTFSChecker } from '../services/gtfsChecker';
+import NearbyRoutes from './NearbyRoutes';
 
 const App: React.FC = () => {
   const { updateInfo } = useGTFSChecker();
@@ -20,6 +21,7 @@ const App: React.FC = () => {
 
   return <>
     <TripPlanner />
+    <NearbyRoutes />
     {showFlashMessage && (
       <FlashMessage
         message="Hey, Luna, if you're seeing this, GTFS is out of date."

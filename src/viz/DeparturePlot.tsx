@@ -113,9 +113,14 @@ const DeparturePlot: React.FC<DeparturePlotProps> = memo(
         .filter((i): i is number => i !== null);
 
       const formatTime = (date: Date) => {
-        const hrs = date.getHours();
-        const mins = `${date.getMinutes()}`.padStart(2, '0');
-        return `${hrs}:${mins}`;
+        // hour: 'numeric' gives 12/1/2... with no leading zero, minute always with leading zero
+        return new Intl.DateTimeFormat(undefined, {
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        })
+          .format(date)
+          .replace(/\s*AM|\s*PM/i, ''); // Remove AM/PM if any
       };
 
       const xAxis = d3

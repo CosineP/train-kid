@@ -16,7 +16,7 @@ interface PlotsProps {
 const formatTime12Hour = memo((time: number): string =>
   timeOnly(new Date(time)));
 
-function bucketTimesByMinute(startTime: Date, endTime: Date, times: Date[]): [string, number][] {
+export function bucketTimesByMinute(startTime: Date, endTime: Date, times: Date[]): [string, number][] {
   // Prepare buckets
   const buckets = new Map<number, number>();
   

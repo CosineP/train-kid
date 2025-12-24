@@ -12,6 +12,9 @@ declare module "mbta-client" {
     id?: string,
     sort?: "arrival_time" | "departure_time";
     descending?: boolean;
+    latitude?: string;
+    longitude?: string;
+    radius?: number;
   };
 
   // Types for API responses (placeholders, should be refined with actual API response types)
