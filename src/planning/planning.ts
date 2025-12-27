@@ -76,9 +76,16 @@ export const uniqueItineraries = (itineraries: Itinerary[]): Itinerary[] => {
     [key(i), i])).values()];
 }
 
-export const planItineraries = memo(async (from: Located, to: Located, start: Date): Promise<Itinerary[]> => {
-  return await plan(from, to, start);
-});
+let cache: [string, Date, Promise<Itinerary[]>] = ["", new Date(), Promise.reject()];
+export const planItineraries = (from: Located, to: Located, start: Date): Promise<Itinerary[]> => {
+  const [cK, cS, cR] = cache;
+  if (cK === JSON.stringify({ from, to }) && (start.getTime() - cS.getTime()) / 60 / 60 / 1000 < 1) {
+    return cR;
+  }
+  const result = plan(from, to, start);
+  cache = [JSON.stringify({ from, to }), start, result];
+  return result;
+};
 
 export const tripFromItinerary = (itin: Itinerary): LTrip => {
   const stop = (stop: Stop) =>

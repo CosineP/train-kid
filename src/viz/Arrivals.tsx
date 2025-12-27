@@ -35,8 +35,8 @@ const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) =>
         if (!prepared) continue;
         const trip = await computeTripArrivalTimes(prepared, at);
         solved.push(trip);
-        setData([...solved]); // update UI as each trip is solved
       }
+      setData([...solved]); // update UI as each trip is solved
       if (cancelled) return;
       // Only run analysis after all are solved
       // TODO: I probably want to change this decision!
