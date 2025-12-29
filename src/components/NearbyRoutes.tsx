@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { mbta } from '../../model/global';
 import { nearbyStops, firstPrediction, predTime, normalizeRoute } from '../../model/mbta';
 import { arrivalTimes } from '../../model/arrival-model';
-import { bucketTimesByMinute } from '../viz/arrival-plots';
+import { bucketTimesByMinute, MinuteBuckets } from '../viz/arrival-plots';
 import QDP from '../viz/QDP';
 import { Stop, Route } from 'mbta-client';
 
@@ -15,7 +15,7 @@ type RouteWithStops = {
   route: Route;
   stops: StopWithDistance[];
   samples?: Date[];
-  buckets?: [string, number][];
+  buckets?: MinuteBuckets;
   height?: number;
 };
 
@@ -23,7 +23,6 @@ const NearbyRoutes: React.FC = () => {
   const [routes, setRoutes] = useState<RouteWithStops[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [startAt, setStartAt] = useState<Date | null>(null);
 
   const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
     // Simple Euclidean distance in degrees (approximate)
@@ -95,7 +94,6 @@ const NearbyRoutes: React.FC = () => {
 
       // Fetch predictions and generate distributions for each route
       const now = new Date();
-      setStartAt(now);
       const routesWithPredictions = await Promise.all(
         routesArray.map(async (routeData) => {
           // Get the closest stop for this route
@@ -118,7 +116,7 @@ const NearbyRoutes: React.FC = () => {
             // Create buckets
             const endTime = new Date(Math.max(...samples.map(t => t.getTime())) + 60 * 1000);
             const buckets = bucketTimesByMinute(now, endTime, samples);
-            const height = Math.max(...buckets.map(([_, count]) => count), 1);
+            const height = buckets.buckets.length ? Math.max(...buckets.buckets, 1) : 0;
 
             return {
               ...routeData,
@@ -169,14 +167,14 @@ const NearbyRoutes: React.FC = () => {
         <React.Fragment key={route.id}>
           <h2 className="glowing">{route.attributes.short_name || route.attributes.long_name}</h2>
           <div style={{marginLeft: "1em"}}>
-            {buckets && height && startAt && (
+            {buckets && height ? (
               <QDP
                 scale={height}
-                buckets={buckets}
+                firstMinute={buckets.firstMinute}
+                buckets={buckets.buckets}
                 leaveBy={null}
-                startAt={startAt}
               />
-            )}
+            ) : null}
           </div>
         </React.Fragment>
       ))}
@@ -185,4 +183,3 @@ const NearbyRoutes: React.FC = () => {
 };
 
 export default NearbyRoutes;
-

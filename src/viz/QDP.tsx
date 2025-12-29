@@ -1,124 +1,81 @@
-import React, { memo, useRef, useEffect } from 'react';
-import * as d3 from 'd3';
-import { getPrimaryColor } from '../util';
-import { timeOnly } from '../../model/util';
+import React, { useId } from 'react';
+import { msRoundedToMin } from '../../model/util';
+import TimeAxis, { CELL_SIZE, MARGIN } from './TimeAxis';
 
 interface QuantileDotPlotProps {
-  buckets: [string, number][];
+  firstMinute: Date;
+  buckets: number[];
   scale: number;
   leaveBy: Date | null;
-  startAt: Date;
 }
 
-const QuantileDotPlot: React.FC<QuantileDotPlotProps> = memo(({ buckets, scale, leaveBy, startAt }) => {
-  const ref = useRef<SVGSVGElement>(null);
+const MINUTE_MS = 60000;
 
-  useEffect(() => {
-    if (!ref.current) return;
+const QuantileDotPlot: React.FC<QuantileDotPlotProps> = ({ firstMinute, buckets, scale, leaveBy }) => {
+  const height = CELL_SIZE * scale;
+  const width = CELL_SIZE * buckets.length;
+  const filterId = useId();
 
-    const svg = d3.select(ref.current);
-    svg.selectAll('*').remove();
+  const dots = buckets.flatMap((count, i) =>
+    Array.from({ length: count }, (_, j) => ({
+      key: `${i}-${j}`,
+      cx: i * CELL_SIZE + CELL_SIZE / 2 + MARGIN.left,
+      cy: (scale - 1 - j) * CELL_SIZE + CELL_SIZE / 2 + MARGIN.top,
+    }))
+  );
 
-    const cellSize = 8;
-    const height = cellSize * scale;
-    const width = cellSize * buckets.length;
-    const margin = { top: 0, bottom: 42, left: 35 };
+  const leaveByX = (() => {
+    if (!leaveBy) return null;
+    const startMs = msRoundedToMin(firstMinute);
+    const leaveByIndex = Math.floor((msRoundedToMin(leaveBy) - startMs) / MINUTE_MS);
+    return leaveByIndex >= 0
+      ? leaveByIndex * CELL_SIZE + CELL_SIZE / 2 + MARGIN.left
+      : null;
+  })();
 
-    const data: { i: number; j: number }[] = [];
-    const xLabels: string[] = [];
-    const bucketIndexMap = new Map<string, number>();
+  return (
+    <svg
+      width={width + MARGIN.left}
+      height={height + MARGIN.top + MARGIN.bottom}
+      style={{ background: 'transparent' }}
+      filter={`url(#${filterId}-glow)`}
+    >
+      <defs>
+        <filter id={`${filterId}-glow`}>
+          <feGaussianBlur stdDeviation={4} result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
 
-    buckets.forEach(([minute, count], i) => {
-      bucketIndexMap.set(minute, i);
-      xLabels.push(minute);
-      for (let j = 0; j < count; j++) {
-        data.push({ i, j });
-      }
-    });
+      {buckets.length > 0 && (
+        <TimeAxis
+          firstMinute={firstMinute}
+          count={buckets.length}
+          height={height}
+        />
+      )}
 
-    svg.attr('width', width + margin.left)
-      .attr('height', height + margin.top + margin.bottom)
-      .style('background', 'transparent');
+      <g>
+        {dots.map(({ key, cx, cy }) => (
+          <circle key={key} cx={cx} cy={cy} r={CELL_SIZE * 0.45} fill="pink" />
+        ))}
+      </g>
 
-    const tickMap = buckets.reduce<{ last: string, n: number, ticks: [number, string][] }>((acc, [val]) => {
-      if (val !== acc.last && (val[val.length - 1] === '0' || val[val.length - 1] === '5')) {
-        acc.ticks.push([acc.n, val]);
-      }
-      acc.last = val;
-      acc.n++;
-      return acc;
-    }, { last: '', n: 0, ticks: [] });
-
-    svg.selectAll('circle')
-      .data(data)
-      .enter()
-      .append('circle')
-      .attr('cx', d => d.i * cellSize + cellSize / 2 + margin.left)
-      .attr('cy', d => (scale - 1 - d.j) * cellSize + cellSize / 2 + margin.top)
-      .attr('r', cellSize * 0.45)
-      .attr('fill', 'pink');
-
-    const gTicks = svg.insert('g', 'circle');
-
-    tickMap.ticks.forEach(([i, label]) => {
-      const x = i * cellSize + cellSize / 2 + margin.left;
-      gTicks.append('line')
-        .attr('x1', x)
-        .attr('x2', x)
-        .attr('y1', margin.top)
-        .attr('y2', height + margin.top)
-        .attr('stroke', getPrimaryColor())
-        .attr('stroke-width', 1.5);
-
-      gTicks.append('text')
-        .attr('x', x)
-        .attr('y', height + margin.top + 12)
-        .attr('transform', `rotate(-45, ${x}, ${height + margin.top + 12})`)
-        .attr('text-anchor', 'end')
-        .attr('fill', getPrimaryColor())
-        .style('font-size', '1em')
-        .style('font-weight', 'bold')
-        .text(label);
-
-    });
-
-    // Draw leaveBy line if available
-    if (leaveBy) {
-      const leaveByFormatted = timeOnly(leaveBy);
-      // Find the bucket index that matches the leaveBy time
-      const leaveByIndex = buckets.findIndex(([timeStr]) => timeStr === leaveByFormatted);
-      if (leaveByIndex >= 0) {
-        const x = leaveByIndex * cellSize + cellSize / 2 + margin.left;
-        svg.append('line')
-          .attr('x1', x)
-          .attr('x2', x)
-          .attr('y1', margin.top)
-          .attr('y2', height + margin.top)
-          .attr('stroke', '#96ffaf')
-          .attr('stroke-width', 1);
-      }
-    }
-
-    svg.append('defs')
-      .append('filter')
-        .attr('id', 'glow') // was blur-everything
-      .append('feGaussianBlur')
-        .attr('stdDeviation', 4)
-        .attr('result', 'blur');
-
-    svg.select('filter#glow') // matches the ID above
-      .append('feMerge')
-      .selectAll('feMergeNode')
-      .data(['blur', 'SourceGraphic'])
-      .enter()
-      .append('feMergeNode')
-        .attr('in', d => d);
-
-    svg.attr('filter', 'url(#glow)');
-
-  }, [buckets, scale, leaveBy, startAt]);
-
-  return <svg ref={ref} />;
-});
+      {leaveByX !== null && (
+        <line
+          x1={leaveByX}
+          x2={leaveByX}
+          y1={MARGIN.top}
+          y2={height + MARGIN.top}
+          stroke="#96ffaf"
+          strokeWidth={1}
+        />
+      )}
+    </svg>
+  );
+};
 
 export default QuantileDotPlot;

@@ -15,9 +15,9 @@ const ArrivalPlots = ({ trips, startAt }:
       <h2 className="glowing set-in">{trip.name}</h2>
       <QDP
         scale={height}
-        buckets={buckets}
-        leaveBy={trip.leaveBy}
-        startAt={startAt} />
+        firstMinute={buckets.firstMinute}
+        buckets={buckets.buckets}
+        leaveBy={trip.leaveBy} />
       {/* TODO: QDP should accept data, not strings. Ew. And then,
       I would like the description to be rendered in the svg, in the right
       position, with a little line indicating it. */}
@@ -29,4 +29,3 @@ const ArrivalPlots = ({ trips, startAt }:
 };
 
 export default ArrivalPlots;
-

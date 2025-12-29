@@ -1,52 +1,62 @@
-import React from 'react';
-import QDP from './QDP.tsx';
-import { msRoundedToMin, memo, minsRange, timeOnly } from '../../model/util';
-import { describe } from '../../model/analysis/index.ts';
-import { Itinerary } from '@opentripplanner/types';
+import { msRoundedToMin } from '../../model/util';
 import { SolvedTrip } from '../../model/index.ts';
 
 export type ArrivalsData = { samples: Date[], errors: number, name: string }
-interface PlotsProps {
-  trips: ArrivalsData[]; // Array of time values
-  startAt: Date; // Start the plot further to the left. This is usually "now"
-}
+export type MinuteBuckets = { firstMinute: Date, buckets: number[] };
 
-// For some reason this is CRAZY slow.
-// Rather than accepting a date, I accept a number to memoize more work.
-const formatTime12Hour = memo((time: number): string =>
-  timeOnly(new Date(time)));
+const MINUTE_MS = 60000;
 
-export function bucketTimesByMinute(startTime: Date, endTime: Date, times: Date[]): [string, number][] {
-  // Prepare buckets
-  const buckets = new Map<number, number>();
-  
-  for (const time of minsRange(startTime, endTime)) {
-    buckets.set(time.getTime(), 0);
-  }
+export function bucketTimesByMinute(startTime: Date, endTime: Date, times: Date[]): MinuteBuckets {
+  // Work in milliseconds to avoid Date allocations while counting.
+  const startMs = msRoundedToMin(startTime);
+  const endMs = msRoundedToMin(endTime);
+  const spanMs = endMs - startMs;
 
-  // Populate the buckets
-  for (const time of times) {
-    const min = msRoundedToMin(time);
-    if (buckets.has(min)) {
-      buckets.set(min, buckets.get(min)! + 1);
+  if (!Number.isFinite(spanMs) || spanMs < 0) return { firstMinute: new Date(startMs), buckets: [] };
+
+  const bucketCount = Math.floor(spanMs / MINUTE_MS) + 1;
+  const counts = new Array<number>(bucketCount);
+  for (let i = 0; i < bucketCount; i++) counts[i] = 0;
+
+  for (let i = 0; i < times.length; i++) {
+    const offset = msRoundedToMin(times[i]) - startMs;
+    if (offset >= 0 && offset <= spanMs) {
+      const bucketIdx = Math.floor(offset / MINUTE_MS);
+      counts[bucketIdx] += 1;
     }
   }
 
-  // Format the keys
-  return Array.from(buckets.entries()).map(([k, v]) =>
-    [formatTime12Hour(k), v]);
+  return { firstMinute: new Date(startMs), buckets: counts };
 }
 
 export const bucketsFor = (trips: SolvedTrip[], startAt: Date) => {
   // Prepare data by bucketing times by minute
-  const allSamples = trips.flatMap((t: ArrivalsData) => t.samples);
-  // Bro... IDK why I need to add the minute, but NaN is happening :(
-  const endTime = new Date(Math.max(...allSamples.map(t => t.getTime()))
-    + 60 * 1000);
-  const buckets = trips.map((trip) =>
-    bucketTimesByMinute(startAt, endTime, trip.samples));
-  const height = Math.max(
-    ...buckets.flatMap(buckets => buckets.map(([_, count]) => count)));
+  let maxSampleMs = -Infinity;
+  for (let i = 0; i < trips.length; i++) {
+    const samples = trips[i].samples;
+    for (let j = 0; j < samples.length; j++) {
+      const t = samples[j].getTime();
+      if (t > maxSampleMs) maxSampleMs = t;
+    }
+  }
+
+  if (!Number.isFinite(maxSampleMs)) {
+    const firstMinute = new Date(msRoundedToMin(startAt));
+    return { height: 0, buckets: trips.map(() => ({ firstMinute, buckets: [] as number[] })) };
+  }
+
+  const endTime = new Date(maxSampleMs + MINUTE_MS); // ensure last sample minute is included
+  const buckets = new Array<MinuteBuckets>(trips.length);
+  let height = 0;
+
+  for (let i = 0; i < trips.length; i++) {
+    const b = bucketTimesByMinute(startAt, endTime, trips[i].samples);
+    buckets[i] = b;
+    for (let j = 0; j < b.buckets.length; j++) {
+      const count = b.buckets[j];
+      if (count > height) height = count;
+    }
+  }
+
   return { height, buckets }
 };
-
