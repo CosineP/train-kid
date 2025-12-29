@@ -10,40 +10,24 @@ function TripPlanner() {
   const [arrivalTime, setArrivalTime] = useState<Date | null>(null);
   const [useArrivalTime, setUseArrivalTime] = useState(false);
   const [at, setAt] = useState<Date>(new Date());
-  const [confirmedFrom, setConfirmedFrom] = useState<Located | null>(null);
-  const [confirmedTo, setConfirmedTo] = useState<Located | null>(null);
-  const [confirmedArrival, setConfirmedArrival] = useState<Date | null>(null);
-  const [fromPromise, setFromPromise] = useState<Promise<Located> | null>(null);
-  const [toPromise, setToPromise] = useState<Promise<Located> | null>(null);
 
   // Previously, we limited planning to times no more than 2 hours in the future.
   // That logic is now removed, but could be re-added here if needed.
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    // Wait for any pending geocoding operations to complete
-    const finalFrom = fromPromise ? await fromPromise : from;
-    const finalTo = toPromise ? await toPromise : to;
-    setConfirmedFrom(finalFrom);
-    setConfirmedTo(finalTo);
-    setConfirmedArrival(useArrivalTime ? arrivalTime : null);
-    setAt(new Date());
-  }
   return <>
-    <form onSubmit={submit} style={{ marginTop: "20px", display: "contents" }}>
+    <form style={{ marginTop: "20px", display: "contents" }}>
       <LocationInput
         located={from}
         onSelect={promise => {
-          setFromPromise(promise);
-          promise.then(loc => setFrom(loc));
+          setAt(new Date());
+          promise.then(setFrom);
         }}
         placeholder="From"
       />
       <LocationInput
         located={to}
         onSelect={promise => {
-          setToPromise(promise);
-          promise.then(loc => setTo(loc));
+          setAt(new Date());
+          promise.then(setTo);
         }}
         placeholder="To"
       />
@@ -53,15 +37,14 @@ function TripPlanner() {
           Arrive by{' '}
           <TimeSelector
             value={arrivalTime}
-            onChange={(date: Date) => { setArrivalTime(date); setUseArrivalTime(true); }}
+            onChange={(date: Date) => { setArrivalTime(date); setUseArrivalTime(true); setAt(new Date) }}
           />
         </label>
       </div>
-      <button type="submit" className="set-in">Plan my trip.</button>
     </form>
-    {confirmedFrom && confirmedTo && (confirmedArrival
-      ? <Departures from={confirmedFrom} to={confirmedTo} at={at} arrivalTime={confirmedArrival} />
-      : <Arrivals from={confirmedFrom} to={confirmedTo} at={at} />
+    {from && to && (useArrivalTime && arrivalTime
+      ? <Departures from={from} to={to} at={at} arrivalTime={arrivalTime} />
+      : <Arrivals from={from} to={to} at={at} />
     )}
   </>;
 }
