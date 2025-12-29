@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useRef } from 'react';
 import * as d3 from 'd3';
 import { getPrimaryColor } from '../util';
+import { timeOnly } from '../../model/util';
 
 export type DepartureProb = [Date, number];
 type DeparturePlotProps = {
@@ -112,21 +113,10 @@ const DeparturePlot: React.FC<DeparturePlotProps> = memo(
         .map((d, i) => (d[0].getMinutes() % 5 === 0 ? i : null))
         .filter((i): i is number => i !== null);
 
-      const formatTime = (date: Date) => {
-        // hour: 'numeric' gives 12/1/2... with no leading zero, minute always with leading zero
-        return new Intl.DateTimeFormat(undefined, {
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true
-        })
-          .format(date)
-          .replace(/\s*AM|\s*PM/i, ''); // Remove AM/PM if any
-      };
-
       const xAxis = d3
         .axisBottom<number>(xScale)
         .tickValues(tickIndexes)
-        .tickFormat(i => formatTime(probs[i][0]) as unknown as string)
+        .tickFormat(i => timeOnly(probs[i][0]))
         .tickSizeInner(-h)
         .tickSizeOuter(0);
 

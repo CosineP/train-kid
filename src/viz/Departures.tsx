@@ -54,8 +54,8 @@ const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located,
         const compiled = await compiling;
         const samples = await arrivalProbs(compiled.exp, at, arrivalTime);
         newDepartures.push({ name: compiled.name, samples });
-        setDepartures(refineSamples([...newDepartures]));
       }
+      setDepartures(refineSamples([...newDepartures]));
       setInProgress(false);
     })();
     return () => { cancelled = true; };
