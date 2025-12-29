@@ -9,6 +9,9 @@ const NOMINATIM = "https://nominatim.openstreetmap.org/search";
 // const OTP: string = import.meta.env.VITE_OTP_URL ?? "/otp/gtfs/v1";
 const OTP: string = import.meta.env.VITE_OTP_URL ?? "https://trainkid.boston/otp/gtfs/v1";
 
+const PLAN_CACHE_KEY = "plan-cache-v1";
+const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+
 export const geocode = memo(async (q: string) => {
   const url = `${NOMINATIM}?format=jsonv2&q=${encodeURIComponent(q)},ma`;
   const res = await fetch(url, { headers: { "User-Agent": "Train Kid" } });
@@ -76,15 +79,81 @@ export const uniqueItineraries = (itineraries: Itinerary[]): Itinerary[] => {
     [key(i), i])).values()];
 }
 
-let cache: [string, Date, Promise<Itinerary[]>] = ["", new Date(), Promise.reject()];
-export const planItineraries = (from: Located, to: Located, start: Date): Promise<Itinerary[]> => {
-  const [cK, cS, cR] = cache;
-  if (cK === JSON.stringify({ from, to }) && (start.getTime() - cS.getTime()) / 60 / 60 / 1000 < 1) {
-    return cR;
+const roundCoord = (v: number) => Math.round(v * 1000) / 1000;
+const cacheKeyFor = (from: Located, to: Located) =>
+  `${roundCoord(from.lat)},${roundCoord(from.lon)}:${roundCoord(to.lat)},${roundCoord(to.lon)}`;
+
+type CachedPlans = Record<string, { savedAt: number; itineraries: Itinerary[] }>;
+
+const readPlanCache = (): CachedPlans => {
+  if (typeof localStorage === "undefined") return {};
+  try {
+    return JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) ?? "{}");
+  } catch {
+    return {};
   }
-  const result = plan(from, to, start);
-  cache = [JSON.stringify({ from, to }), start, result];
-  return result;
+};
+
+const writePlanCache = (cache: CachedPlans) => {
+  if (typeof localStorage === "undefined") return;
+  localStorage.setItem(PLAN_CACHE_KEY, JSON.stringify(cache));
+};
+
+export const findCachedPlan = (from: Located, to: Located): Itinerary[] | null => {
+  const cache = readPlanCache();
+  const entry = cache[cacheKeyFor(from, to)];
+  return entry ? entry.itineraries : null;
+};
+
+const saveCachedPlan = (from: Located, to: Located, itineraries: Itinerary[]) => {
+  const cache = readPlanCache();
+  const now = Date.now();
+  for (const key of Object.keys(cache)) {
+    if (now - cache[key].savedAt > ONE_MONTH_MS) {
+      delete cache[key];
+    }
+  }
+  cache[cacheKeyFor(from, to)] = { savedAt: now, itineraries };
+  writePlanCache(cache);
+};
+
+export const planItineraries = (from: Located, to: Located, start: Date): Promise<Itinerary[]> => {
+  return plan(from, to, start).then(itins => {
+    saveCachedPlan(from, to, itins);
+    return itins;
+  });
+};
+
+const itinerarySignature = (itin: Itinerary): string =>
+  JSON.stringify(itin.legs.map(l => ({
+    mode: l.mode,
+    from: [roundCoord(l.from.lat), roundCoord(l.from.lon)],
+    to: [roundCoord(l.to.lat), roundCoord(l.to.lon)],
+    route: typeof l.route === "string" ? l.route : l.route?.gtfsId ?? l.route?.shortName ?? l.route?.longName ?? "",
+    duration: Math.round(l.duration)
+  })));
+
+const sameItineraries = (a: Itinerary[], b: Itinerary[]): boolean => {
+  if (a.length !== b.length) return false;
+  const aKeys = a.map(itinerarySignature).sort();
+  const bKeys = b.map(itinerarySignature).sort();
+  return aKeys.every((key, i) => key === bKeys[i]);
+};
+
+/**
+ * Plan trips using cache for immediate display and a fresh request for updates.
+ * `then` may be invoked twice (cached result and fresh result) and must be idempotent
+ * so that a later invocation can replace the earlier one if different.
+ */
+export const predictivePlan = (from: Located, to: Located, at: Date, then: (itins: Itinerary[]) => void) => {
+  const cached = findCachedPlan(from, to);
+  planItineraries(from, to, at).then(itins => {
+    if (cached && sameItineraries(cached, itins)) return;
+    then(itins);
+  }).catch(err => console.error("Planning failed", err));
+  if (cached) {
+    then(cached);
+  }
 };
 
 export const tripFromItinerary = (itin: Itinerary): LTrip => {
@@ -108,4 +177,3 @@ export const tripFromItinerary = (itin: Itinerary): LTrip => {
     .join(", ");
   return { name: summary, exp: { kind: "seq", steps } };
 };
-

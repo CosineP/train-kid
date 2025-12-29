@@ -10,8 +10,8 @@ const ArrivalPlots = ({ trips, startAt }:
   const { height, buckets } = bucketsFor(trips, startAt);
   const errorMessage = (trip: SolvedTrip) =>
     `${Math.floor(trip.errors * 50)} dots are missing because of a hard-to-predict connection :(`;
-  return zip(trips, buckets).map(([trip, buckets]) =>
-    <React.Fragment key={trip.name}>
+  return zip(trips, buckets).map(([trip, buckets], i) =>
+    <React.Fragment key={`Arr ${trip.name} ${i}`}>
       <h2 className="glowing set-in">{trip.name}</h2>
       <QDP
         scale={height}

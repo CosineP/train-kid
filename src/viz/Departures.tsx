@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { arrivalProbs } from "../workers/solverWorker";
 import DeparturePlot from "./DeparturePlot";
 import { compileTrip } from "../../model";
-import { planItineraries, tripFromItinerary } from "../planning/planning";
+import { predictivePlan, tripFromItinerary } from "../planning/planning";
 import { departuresWithDominators } from "../../model/analysis";
 import type { Located } from '../components/LocationInput';
 import React from "react";
 import { DirectionsAppLink } from "../components/DirectionsAppLink";
+import { Itinerary } from "@opentripplanner/types";
 
 type DepartureData = {
   name: string;
@@ -44,19 +45,23 @@ const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located,
     (async () => {
       setDepartures([]);
       setInProgress(true);
-      const itins = await planItineraries(from, to, at);
-      const trips = itins.map(tripFromItinerary);
-      const newDepartures: DepartureData[] = [];
-      // Fire off all "compiles" at once (IO-bound)
-      const compilingTrips = trips.map(t => compileTrip(t, at));
-      for (const compiling of compilingTrips) {
+      const handle = async (itins: Itinerary[]) => {
         if (cancelled) return;
-        const compiled = await compiling;
-        const samples = await arrivalProbs(compiled.exp, at, arrivalTime);
-        newDepartures.push({ name: compiled.name, samples });
-      }
-      setDepartures(refineSamples([...newDepartures]));
-      setInProgress(false);
+        const trips = itins.map(tripFromItinerary);
+        const newDepartures: DepartureData[] = [];
+        // Fire off all "compiles" at once (IO-bound)
+        const compilingTrips = trips.map(t => compileTrip(t, at));
+        for (const compiling of compilingTrips) {
+          if (cancelled) return;
+          const compiled = await compiling;
+          const samples = await arrivalProbs(compiled.exp, at, arrivalTime);
+          newDepartures.push({ name: compiled.name, samples });
+        }
+        if (cancelled) return;
+        setDepartures(refineSamples([...newDepartures]));
+        setInProgress(false);
+      };
+      predictivePlan(from, to, at, handle);
     })();
     return () => { cancelled = true; };
   }, [from, to, at, arrivalTime]);
@@ -71,8 +76,8 @@ const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located,
   return <>
     {inProgress &&
       <div style={{ padding: "1em" }}>⏳ Analyzing the options...</div>}
-    {dominators.map(({ name, samples }) =>
-      <React.Fragment key={name}><DeparturePlot name={name} probs={samples} /></React.Fragment>
+    {dominators.map(({ name, samples }, i) =>
+      <React.Fragment key={`Dep ${name} ${i}`}><DeparturePlot name={name} probs={samples} /></React.Fragment>
     )}
     <DirectionsAppLink from={from.name} to={to.name} />
     {nondominators.length > 0 && <>

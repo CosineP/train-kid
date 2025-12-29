@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import ArrivalPlots from "./ArrivalPlots";
 import { arrivalsWithDominators, optionsSummary, sortedByArrival } from "../../model/analysis";
-import { planItineraries as planItineraries } from "../planning/planning";
+import { predictivePlan } from "../planning/planning";
 import { computeTripArrivalTimes, PreparedTrip, prepareTripEvaluation, SolvedTrip } from "../../model";
+import { Itinerary } from "@opentripplanner/types";
 import type { Located } from '../components/LocationInput';
 import { DirectionsAppLink } from "../components/DirectionsAppLink";
 import { fromMins, mins } from "../../model/util";
@@ -17,19 +18,23 @@ const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) =>
   const [atOffset, setAtOffset] = useState(0);
 
   useEffect(() => {
-    (async () => {
-      setAtOffset(0);
-      if (!from || !to || !at) {
-        setData([]);
-        setSummary("");
-        setPreparingTrips(undefined);
-        return;
-      }
-      const itineraries = await planItineraries(from, to, at);
+    let cancelled = false;
+    const loadTrips = (itineraries: Itinerary[]) => {
+      if (cancelled) return;
       const preparingTrips = itineraries.map(itinerary =>
         prepareTripEvaluation(itinerary, at));
+      if (cancelled) return;
       setPreparingTrips(preparingTrips);
-    })();
+    };
+    setAtOffset(0);
+    if (!from || !to || !at) {
+      setData([]);
+      setSummary("");
+      setPreparingTrips(undefined);
+      return;
+    }
+    predictivePlan(from, to, at, loadTrips);
+    return () => { cancelled = true; };
   }, [from, to, at.getTime()]);
 
   useEffect(() => {
