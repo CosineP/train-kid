@@ -62,12 +62,12 @@ const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) =>
     return <></>;
   }
   return <>
-    <h2 style={{ marginBottom: -20 }}>Leaving at...</h2>
+    <h2>Leaving at...</h2>
     <input
       type="range"
       min={0}
       max={SLIDER_SIZE}
-      style={{ marginTop: 0, marginBottom: -28, marginLeft: MARGIN.left, padding: 0, width: SLIDER_SIZE * CELL_SIZE }}
+      style={{ marginTop: 0, marginBottom: 0, marginLeft: MARGIN.left, padding: 0, width: SLIDER_SIZE * CELL_SIZE }}
       value={atOffset}
       onChange={e => setAtOffset(Number(e.target.value))}
     />

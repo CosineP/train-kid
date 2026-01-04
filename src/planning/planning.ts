@@ -3,7 +3,7 @@ import { Itinerary, Leg, LegRoute, Stop } from "@opentripplanner/types";
 import { memo } from "../../model/util";
 import type { Located } from '../components/LocationInput';
 
-const NOMINATIM = "https://nominatim.openstreetmap.org/search";
+const NOMINATIM = import.meta.env.VITE_NOMINATIM_URL ?? "https://nominatim.openstreetmap.org/search";
 
 // TODO: This was configured for offline development - commenting out for now
 // const OTP: string = import.meta.env.VITE_OTP_URL ?? "/otp/gtfs/v1";

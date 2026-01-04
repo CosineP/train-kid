@@ -4,8 +4,12 @@ import { resolve } from 'path'
 import react from '@vitejs/plugin-react'
 
 // https://vitejs.dev/config/
-export default defineConfig(({}) => ({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  define: {
+    "import.meta.env.VITE_NOMINATIM_URL":
+      mode === "development" ? JSON.stringify("/nominatim/search") : undefined,
+  },
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
@@ -24,6 +28,14 @@ export default defineConfig(({}) => ({
       '/otp': {
         target: 'https://trainkid.boston',
         changeOrigin: true,
+      },
+      "/nominatim": {
+        target: "https://nominatim.openstreetmap.org",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/nominatim/, ""),
+        headers: {
+          "User-Agent": "Train Kid (dev proxy; contact: phipps-costin.l@northeastern.edu)",
+        },
       },
       '/mbta-gtfs': {
         target: 'https://cdn.mbta.com',
