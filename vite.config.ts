@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => ({
   define: {
     "import.meta.env.VITE_NOMINATIM_URL":
       mode === "development" ? JSON.stringify("/nominatim/search") : undefined,
+    "import.meta.env.VITE_OTP_URL":
+      mode === "development" ? JSON.stringify("/otp/gtfs/v1") : undefined,
   },
   resolve: {
     alias: {

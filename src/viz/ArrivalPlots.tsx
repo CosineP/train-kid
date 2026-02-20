@@ -14,7 +14,7 @@ const ArrivalPlots = ({ trips, startAt }:
     <React.Fragment key={`Arr ${trip.name} ${i}`}>
       <h2 className="glowing set-in">{trip.name}</h2>
       <QDP
-        scale={height}
+        scale={Math.max(height, 12)}
         firstMinute={buckets.firstMinute}
         buckets={buckets.buckets}
         leaveBy={trip.leaveBy} />

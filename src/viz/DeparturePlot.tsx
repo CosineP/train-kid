@@ -2,6 +2,7 @@ import React, { memo, useEffect, useRef } from 'react';
 import * as d3 from 'd3';
 import { getPrimaryColor } from '../util';
 import { timeOnly } from '../../model/util';
+import { CELL_SIZE } from './TimeAxis';
 
 export type DepartureProb = [Date, number];
 type DeparturePlotProps = {
@@ -13,7 +14,7 @@ type DeparturePlotProps = {
 const DeparturePlot: React.FC<DeparturePlotProps> = memo(
   ({ name, probs, height = 250 }) => {
     const ref = useRef<SVGSVGElement>(null);
-    const cellSize = 8;
+    const cellSize = CELL_SIZE;
     const titleSpace = 16;
     const baseTop = 5;
     const extraTop = 10;

@@ -124,6 +124,7 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
           value={located?.name === CURRENT_LOCATION ? CURRENT_LOCATION : input}
           onFocus={() => setShowDropdown(true)}
           autoComplete="off"
+          className="full set-in"
           readOnly
         />
         {showDropdown && (

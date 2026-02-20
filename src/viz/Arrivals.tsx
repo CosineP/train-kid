@@ -7,15 +7,12 @@ import { Itinerary } from "@opentripplanner/types";
 import type { Located } from '../components/LocationInput';
 import { DirectionsAppLink } from "../components/DirectionsAppLink";
 import { fromMins, mins } from "../../model/util";
-import TimeAxis, { CELL_SIZE, MARGIN } from "./TimeAxis";
 
-const SLIDER_SIZE = 60;
-
-const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) => {
+const Arrivals = ({ from, to, at, atOffset }: { from: Located, to: Located, at: Date, atOffset: number }) => {
   const [data, setData] = useState<SolvedTrip[]>([]);
   const [summary, setSummary] = useState<string>("");
   const [preparingTrips, setPreparingTrips] = useState<Promise<PreparedTrip | undefined>[] | undefined>(undefined);
-  const [atOffset, setAtOffset] = useState(0);
+  const [summaryExpanded, setSummaryExpanded] = useState<boolean>(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -26,7 +23,6 @@ const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) =>
       if (cancelled) return;
       setPreparingTrips(preparingTrips);
     };
-    setAtOffset(0);
     if (!from || !to || !at) {
       setData([]);
       setSummary("");
@@ -62,20 +58,21 @@ const Arrivals = ({ from, to, at }: { from: Located, to: Located, at: Date }) =>
     return <></>;
   }
   return <>
-    <h2>Leaving at...</h2>
-    <input
-      type="range"
-      min={0}
-      max={SLIDER_SIZE}
-      style={{ marginTop: 0, marginBottom: 0, marginLeft: MARGIN.left, padding: 0, width: SLIDER_SIZE * CELL_SIZE }}
-      value={atOffset}
-      onChange={e => setAtOffset(Number(e.target.value))}
-    />
-    <svg width={SLIDER_SIZE * CELL_SIZE} height={60}>
-      <TimeAxis firstMinute={at} count={60} height={22} />
-    </svg>
     <h2>Fastest Route</h2>
-    <p>{summary}</p>
+    <p
+      onClick={() => setSummaryExpanded(!summaryExpanded)}
+      style={{
+        maxHeight: summaryExpanded ? '9em' : '3em',
+        minHeight: '3em',
+        overflow: 'hidden',
+        cursor: 'pointer',
+        transition: 'max-height 0.1s',
+        textOverflow: summaryExpanded ? 'clip' : 'ellipsis',
+        display: summaryExpanded ? 'block' : '-webkit-box',
+        WebkitLineClamp: summaryExpanded ? 'unset' : 2,
+        WebkitBoxOrient: 'vertical',
+      }}
+    >{summary}</p>
     <ArrivalPlots trips={data.filter(t => t.dominator)} startAt={at} />
     <DirectionsAppLink from={from.name} to={to.name} />
     <h2>Other options (don't take these)</h2>

@@ -8,11 +8,10 @@
 
 body {
   margin: 0;
-  min-width: 100vw;
-  min-height: 100vh;
 }
 
 h2 {
+  font-size: 1.3em;
   margin: .4em 0 .1em 0;
 }
 p {
@@ -27,15 +26,27 @@ a:active {
 }
 
 #root {
-  overflow-x: scroll;
-  overscroll-behavior-x: none;
+  overflow: scroll;
+  overscroll-behavior: none;
+  width: 100vw;
+  height: 100vh;
 }
 
-form input, h1, h2, .set-in, p {
+h1, h2, .set-in, p {
   margin-left: 20px;
   margin-right: 20px;
   position: sticky;
   left: 20px;
+}
+
+.settings {
+  position: sticky;
+  left: 0;
+  top: 0;
+  padding: 10px 5px;
+  background: black;
+  z-index: 10;
+  border-bottom: 1px solid var(--primary);
 }
 
 pre {
@@ -66,7 +77,7 @@ pre {
 input, button, .button {
   border: none;
   padding: 0.6em 1.2em;
-  margin: 0.2em;
+  margin: 0;
   color: var(--primary);
   font-weight: 500;
   font-size: 1em;
@@ -76,19 +87,29 @@ input, button, .button {
 a.button {
   text-decoration: none;
   display: inline-block;
+  box-shadow: #a3197e 4px 4px;
+  margin: 0;
+  margin-top: 20px;
+  color: black;
+  padding: 1em;
+  background: var(--primary);
 }
-form > input[type="text"], form > button {
+a.button:active {
+  margin-top: 22px;
+  margin-left: 2px;
+  box-shadow: #a3197e 2px 2px;
+}
+.full {
   width: calc(100% - 40px);
   box-sizing: border-box;
+  margin: 20px;
+  margin-bottom: 0;
 }
 button, .button {
   background-color: #5c0645;
 }
-button:hover, button:focus, .button:focus {
+button:active, .button:active {
   background-color: #a3197e;
-}
-form > input[type="text"] {
-  margin-top: 1em;
 }
 input[type="text"] {
   background-color: #1a0113;

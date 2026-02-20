@@ -5,8 +5,6 @@ import type { Located } from '../components/LocationInput';
 
 const NOMINATIM = import.meta.env.VITE_NOMINATIM_URL ?? "https://nominatim.openstreetmap.org/search";
 
-// TODO: This was configured for offline development - commenting out for now
-// const OTP: string = import.meta.env.VITE_OTP_URL ?? "/otp/gtfs/v1";
 const OTP: string = import.meta.env.VITE_OTP_URL ?? "https://trainkid.boston/otp/gtfs/v1";
 
 const PLAN_CACHE_KEY = "plan-cache-v1";
@@ -117,11 +115,10 @@ const saveCachedPlan = (from: Located, to: Located, itineraries: Itinerary[]) =>
   writePlanCache(cache);
 };
 
-export const planItineraries = (from: Located, to: Located, start: Date): Promise<Itinerary[]> => {
-  return plan(from, to, start).then(itins => {
-    saveCachedPlan(from, to, itins);
-    return itins;
-  });
+export const planItineraries = async (from: Located, to: Located, start: Date): Promise<Itinerary[]> => {
+  const itins = await plan(from, to, start);
+  saveCachedPlan(from, to, itins);
+  return itins;
 };
 
 const itinerarySignature = (itin: Itinerary): string =>

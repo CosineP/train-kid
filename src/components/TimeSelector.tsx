@@ -43,15 +43,13 @@ const TimeSelector: React.FC<TimeSelectorProps> = ({ value, onChange }) => {
   return (
     <span>
       <select value={hour ?? "--"}
-        onChange={(e) => setHour(parseInt(e.target.value))}
-        style={{ fontSize: '.9em' }}>
+        onChange={(e) => setHour(parseInt(e.target.value))}>
         {hour ?? <option value="--">--</option>}
         {hours.map(h => <option key={h} value={h}>{h}</option>)}
       </select>
       <span style={{ fontSize: '1.2em', fontWeight: 'bold' }}> : </span>
       <select value={minute ?? "--"}
-        onChange={(e) => setMinute(parseInt(e.target.value))}
-        style={{ fontSize: '.9em' }}>
+        onChange={(e) => setMinute(parseInt(e.target.value))}>
         {minute ?? <option value="--">--</option>}
         {minutes.map(m => <option key={m} value={m}>{m.toString().padStart(2, '0')}</option>)}
       </select>

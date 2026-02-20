@@ -50,7 +50,10 @@ const Departures = ({ from, to, at, arrivalTime }: { from: Located, to: Located,
         const trips = itins.map(tripFromItinerary);
         const newDepartures: DepartureData[] = [];
         // Fire off all "compiles" at once (IO-bound)
-        const compilingTrips = trips.map(t => compileTrip(t, at));
+        // We pull a lot more schedules because we want to look further in the
+        // future
+        // TODO: this is so fast, it could be simplified by simply doing 64 all the time
+        const compilingTrips = trips.map(t => compileTrip(t, at, 64));
         for (const compiling of compilingTrips) {
           if (cancelled) return;
           const compiled = await compiling;
