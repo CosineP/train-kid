@@ -1,8 +1,9 @@
 import React from 'react';
-import TripPlanner from './TripPlanner';
+import Trip from './Trip';
 import FlashMessage from './FlashMessage';
 import { useGTFSChecker } from '../services/gtfsChecker';
 import NearbyRoutes from './NearbyRoutes';
+import Expandable from './Expandable';
 
 type Geolocation = {
   lat: number;
@@ -12,7 +13,7 @@ type Geolocation = {
 const App: React.FC = () => {
   const { updateInfo } = useGTFSChecker();
   const [showFlashMessage, setShowFlashMessage] = React.useState(false);
-  const [geolocation, setGeolocation] = React.useState<Geolocation | null>(null);
+  const [here, setHere] = React.useState<Geolocation | null>(null);
   const [hasAcquiredOnMount, setHasAcquiredOnMount] = React.useState(false);
 
   // Show flash message when GTFS update is available
@@ -36,7 +37,7 @@ const App: React.FC = () => {
           lat: pos.coords.latitude,
           lon: pos.coords.longitude,
         };
-        setGeolocation(newLoc);
+        setHere(newLoc);
         setHasAcquiredOnMount(true);
       },
       () => {
@@ -56,7 +57,7 @@ const App: React.FC = () => {
             lon: pos.coords.longitude,
           };
           // Only update if the change is significant
-          setGeolocation(prev => {
+          setHere(prev => {
             if (prev && !isLocationSignificant(prev, newLoc)) {
               return prev; // No significant change
             }
@@ -78,9 +79,10 @@ const App: React.FC = () => {
   };
 
   return <>
-    <TripPlanner geolocation={geolocation} />
-    {/* These are pathetically broken, so */}
-    {hasAcquiredOnMount && geolocation && <NearbyRoutes geolocation={geolocation} />}
+    <Trip here={here} />
+    {hasAcquiredOnMount && here && <Expandable name="Nearby Routes">
+      <NearbyRoutes here={here} />
+    </Expandable>}
     {showFlashMessage && (
       <FlashMessage
         message="Hey, Luna, if you're seeing this, GTFS is out of date."

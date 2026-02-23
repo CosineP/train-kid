@@ -20,7 +20,7 @@ const TimeSlider = ({ at, atOffset, setAtOffset }: TimeSliderProps) => {
         value={atOffset}
         onChange={e => setAtOffset(Number(e.target.value))}
       />
-      <svg width={SLIDER_SIZE * CELL_SIZE + MARGIN.left} height={48}>
+      <svg width={SLIDER_SIZE * CELL_SIZE + MARGIN.left} height={54}>
         <TimeAxis firstMinute={at} count={SLIDER_SIZE} height={10} />
       </svg>
     </>

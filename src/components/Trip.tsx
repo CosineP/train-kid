@@ -1,6 +1,5 @@
 import { FormEvent, useState } from 'react';
-import Arrivals from '../viz/Arrivals';
-import Departures from '../viz/Departures';
+import Itineraries from './Itineraries';
 import TimeSelector from './TimeSelector';
 import LocationInput, { Located } from './LocationInput';
 import TimeSlider from '../viz/TimeSlider';
@@ -10,11 +9,7 @@ type Geolocation = {
   lon: number;
 };
 
-interface TripPlannerProps {
-  geolocation?: Geolocation | null;
-}
-
-function TripPlanner({ geolocation }: TripPlannerProps) {
+function Trip({ here }: { here: Geolocation | null }) {
   const [from, setFrom] = useState<Located | null>(null);
   const [to, setTo] = useState<Located | null>(null);
   const [arrivalTime, setArrivalTime] = useState<Date | null>(null);
@@ -34,7 +29,7 @@ function TripPlanner({ geolocation }: TripPlannerProps) {
           promise.then(setFrom);
         }}
         placeholder="From"
-        geolocation={geolocation}
+        here={here}
       />
       <LocationInput
         located={to}
@@ -44,7 +39,7 @@ function TripPlanner({ geolocation }: TripPlannerProps) {
           promise.then(setTo);
         }}
         placeholder="To"
-        geolocation={geolocation}
+        here={here}
       />
       <div className="settings">
         <button
@@ -69,11 +64,16 @@ function TripPlanner({ geolocation }: TripPlannerProps) {
         </>}
       </div>
     </form>
-    {from && to && (useArrivalTime && arrivalTime
-      ? <Departures from={from} to={to} at={at} arrivalTime={arrivalTime} />
-      : <Arrivals from={from} to={to} at={at} atOffset={atOffset} />
+    {from && to && (
+      <Itineraries
+        from={from}
+        to={to}
+        at={at}
+        atOffset={atOffset}
+        arrivalTime={useArrivalTime && arrivalTime ? arrivalTime : null}
+      />
     )}
   </>;
 }
 
-export default TripPlanner;
+export default Trip;

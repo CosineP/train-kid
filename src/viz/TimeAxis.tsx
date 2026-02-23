@@ -10,7 +10,7 @@ type TimeAxisProps = {
 
 const MINUTE_MS = 60000;
 export const CELL_SIZE = 7;
-export const MARGIN = { top: 0, bottom: 38, left: 30 };
+export const MARGIN = { top: 0, bottom: 43, left: 30 };
 const formatTime12Hour = (d: Date): string => timeOnly(d);
 
 const TimeAxis = React.memo(({ firstMinute, count, height }: TimeAxisProps) => {

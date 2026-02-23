@@ -84,6 +84,10 @@ input, button, .button {
   font-family: inherit;
   transition: border-color 0.25s;
 }
+.expandable {
+  margin: 0.2em;
+  padding: 0.4em 1em;
+}
 a.button {
   text-decoration: none;
   display: inline-block;

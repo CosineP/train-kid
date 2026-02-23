@@ -25,11 +25,7 @@ type Geolocation = {
   lon: number;
 };
 
-interface NearbyRoutesProps {
-  geolocation: Geolocation;
-}
-
-const NearbyRoutes: React.FC<NearbyRoutesProps> = ({ geolocation }) => {
+const NearbyRoutes: React.FC<{ here: Geolocation }> = ({ here }) => {
   const [routeDirections, setRouteDirections] = useState<RouteDirectionWithStops[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -245,8 +241,8 @@ const NearbyRoutes: React.FC<NearbyRoutesProps> = ({ geolocation }) => {
   };
 
   useEffect(() => {
-    fetchNearbyRoutes(geolocation.lat, geolocation.lon);
-  }, [geolocation.lat, geolocation.lon]);
+    fetchNearbyRoutes(here.lat, here.lon);
+  }, [here.lat, here.lon]);
 
   if (loading) {
     return <div>Loading nearby routes...</div>;
@@ -258,7 +254,6 @@ const NearbyRoutes: React.FC<NearbyRoutesProps> = ({ geolocation }) => {
 
   return (
     <>
-      <h2>Nearby Routes</h2>
       {routeDirections.map(({ route, routePattern, buckets, height }) => {
         const routeName = route.attributes.short_name || route.attributes.long_name;
         const directionName = routePattern.attributes.name || 

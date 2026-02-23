@@ -16,7 +16,7 @@ interface LocationInputProps {
   located: Located | null;
   onSelect: (promise: Promise<Located>) => void;
   placeholder?: string;
-  geolocation?: Geolocation | null;
+  here?: Geolocation | null;
 }
 
 const STORAGE_KEY = 'locations-v1';
@@ -47,7 +47,7 @@ const overlayStyle: React.CSSProperties = {
   gap: '0.5em',
 };
 
-const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeholder, geolocation }) => {
+const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeholder, here }) => {
   const [input, setInput] = useState(located && located.name !== CURRENT_LOCATION ? located.name : '');
   const [showDropdown, setShowDropdown] = useState(false);
   const [saved, setSaved] = useState<Located[]>([]);
@@ -87,9 +87,9 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
     ? saved.filter(l => l.name.toLowerCase().includes(input.trim().toLowerCase()))
     : saved;
 
-  // Find matching location if geolocation is available
-  const matchingLocation = geolocation
-    ? filtered.find(loc => isLocationClose(loc, geolocation))
+  // Find matching location if here is available
+  const matchingLocation = here
+    ? filtered.find(loc => isLocationClose(loc, here))
     : null;
 
   // Sort filtered list to put matching location first
@@ -103,11 +103,11 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
   const handleSelectCurrent = () => {
     setShowDropdown(false);
     setInput(CURRENT_LOCATION);
-    if (geolocation) {
+    if (here) {
       const currentLoc = {
         name: CURRENT_LOCATION,
-        lat: geolocation.lat,
-        lon: geolocation.lon,
+        lat: here.lat,
+        lon: here.lon,
       };
       onSelect(Promise.resolve(currentLoc));
     } else {
