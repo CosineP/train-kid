@@ -5,7 +5,16 @@ import TimeSelector from './TimeSelector';
 import LocationInput, { Located } from './LocationInput';
 import TimeSlider from '../viz/TimeSlider';
 
-function TripPlanner() {
+type Geolocation = {
+  lat: number;
+  lon: number;
+};
+
+interface TripPlannerProps {
+  geolocation?: Geolocation | null;
+}
+
+function TripPlanner({ geolocation }: TripPlannerProps) {
   const [from, setFrom] = useState<Located | null>(null);
   const [to, setTo] = useState<Located | null>(null);
   const [arrivalTime, setArrivalTime] = useState<Date | null>(null);
@@ -25,6 +34,7 @@ function TripPlanner() {
           promise.then(setFrom);
         }}
         placeholder="From"
+        geolocation={geolocation}
       />
       <LocationInput
         located={to}
@@ -34,6 +44,7 @@ function TripPlanner() {
           promise.then(setTo);
         }}
         placeholder="To"
+        geolocation={geolocation}
       />
       <div className="settings">
         <button

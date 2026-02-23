@@ -7,10 +7,16 @@ export type Located = {
   lon: number;
 };
 
+type Geolocation = {
+  lat: number;
+  lon: number;
+};
+
 interface LocationInputProps {
   located: Located | null;
   onSelect: (promise: Promise<Located>) => void;
   placeholder?: string;
+  geolocation?: Geolocation | null;
 }
 
 const STORAGE_KEY = 'locations-v1';
@@ -41,7 +47,7 @@ const overlayStyle: React.CSSProperties = {
   gap: '0.5em',
 };
 
-const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeholder }) => {
+const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeholder, geolocation }) => {
   const [input, setInput] = useState(located && located.name !== CURRENT_LOCATION ? located.name : '');
   const [showDropdown, setShowDropdown] = useState(false);
   const [saved, setSaved] = useState<Located[]>([]);
@@ -70,35 +76,60 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
     }
   }, [showDropdown]);
 
+  // Check if two locations are close (within 0.001 lat/lon)
+  const isLocationClose = (loc1: { lat: number; lon: number }, loc2: { lat: number; lon: number }): boolean => {
+    return Math.abs(loc1.lat - loc2.lat) < 0.001 && Math.abs(loc1.lon - loc2.lon) < 0.001;
+  };
+
   // Filtered suggestions
   const shouldFilter = !ignoreInputFilter && input.trim() && input !== CURRENT_LOCATION;
   const filtered = shouldFilter
     ? saved.filter(l => l.name.toLowerCase().includes(input.trim().toLowerCase()))
     : saved;
 
-  // Show 'Current location' only if input is empty, unless we are ignoring input
-  const showCurrent = ignoreInputFilter || !input.trim();
+  // Find matching location if geolocation is available
+  const matchingLocation = geolocation
+    ? filtered.find(loc => isLocationClose(loc, geolocation))
+    : null;
+
+  // Sort filtered list to put matching location first
+  const sortedFiltered = matchingLocation
+    ? [matchingLocation, ...filtered.filter(loc => loc.name !== matchingLocation.name)]
+    : filtered;
+
+  // Show 'Current location' only if input is empty, unless we are ignoring input, and no matching location
+  const showCurrent = (ignoreInputFilter || !input.trim()) && !matchingLocation;
 
   const handleSelectCurrent = () => {
     setShowDropdown(false);
     setInput(CURRENT_LOCATION);
-    const promise = new Promise<Located>((resolve, reject) => {
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          const currentLoc = {
-            name: CURRENT_LOCATION,
-            lat: pos.coords.latitude,
-            lon: pos.coords.longitude,
-          };
-          resolve(currentLoc);
-        },
-        err => {
-          reject(new Error(`${err}`));
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-    });
-    onSelect(promise);
+    if (geolocation) {
+      const currentLoc = {
+        name: CURRENT_LOCATION,
+        lat: geolocation.lat,
+        lon: geolocation.lon,
+      };
+      onSelect(Promise.resolve(currentLoc));
+    } else {
+      // Fallback to geolocation API if prop not available
+      const promise = new Promise<Located>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const currentLoc = {
+              name: CURRENT_LOCATION,
+              lat: pos.coords.latitude,
+              lon: pos.coords.longitude,
+            };
+            resolve(currentLoc);
+          },
+          err => {
+            reject(new Error(`${err}`));
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
+      onSelect(promise);
+    }
   };
 
   const handleBlur = (e: React.MouseEvent) => {
@@ -148,7 +179,7 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
                 {located?.name === CURRENT_LOCATION && ignoreInputFilter ? '📍 Refresh location' : CURRENT_LOCATION}
               </button>
             )}
-            {filtered.map(loc => (
+            {sortedFiltered.map(loc => (
               <button 
                 key={loc.name} 
                 onClick={() => { 
@@ -157,7 +188,7 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
                   setShowDropdown(false); 
                 }}
               >
-                {loc.name}
+                {loc === matchingLocation ? `📍 ${loc.name}` : loc.name}
               </button>
             ))}
           </div>

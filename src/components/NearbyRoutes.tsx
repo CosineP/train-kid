@@ -20,7 +20,16 @@ type RouteDirectionWithStops = {
   height?: number;
 };
 
-const NearbyRoutes: React.FC = () => {
+type Geolocation = {
+  lat: number;
+  lon: number;
+};
+
+interface NearbyRoutesProps {
+  geolocation: Geolocation;
+}
+
+const NearbyRoutes: React.FC<NearbyRoutesProps> = ({ geolocation }) => {
   const [routeDirections, setRouteDirections] = useState<RouteDirectionWithStops[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -236,17 +245,8 @@ const NearbyRoutes: React.FC = () => {
   };
 
   useEffect(() => {
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        fetchNearbyRoutes(pos.coords.latitude, pos.coords.longitude);
-      },
-      err => {
-        setError(`Geolocation error: ${err.message}`);
-        setLoading(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  }, []);
+    fetchNearbyRoutes(geolocation.lat, geolocation.lon);
+  }, [geolocation.lat, geolocation.lon]);
 
   if (loading) {
     return <div>Loading nearby routes...</div>;
