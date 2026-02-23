@@ -17,10 +17,6 @@ const ArrivalPlots = ({ trips, startAt }:
         firstMinute={buckets.firstMinute}
         buckets={buckets.buckets}
         leaveBy={trip.leaveBy} />
-      {/* TODO: QDP should accept data, not strings. Ew. And then,
-      I would like the description to be rendered in the svg, in the right
-      position, with a little line indicating it. */}
-      <p className="glowing set-in">{describe(trip)}</p>
       {/* Would prefer to not have such errors, and if they are
       inevitable, would prefer to viz them */}
       {trip.errors >= .04 ? <pre className="set-in">{errorMessage(trip)}</pre> : null}

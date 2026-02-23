@@ -73,8 +73,11 @@ pre {
   padding: 0;
   opacity: .5;
 }
+hr {
+  color: var(--primary);
+}
 
-input, button, .button {
+input, .button {
   border: none;
   padding: 0.6em 1.2em;
   margin: 0;
@@ -82,11 +85,21 @@ input, button, .button {
   font-weight: 500;
   font-size: 1em;
   font-family: inherit;
-  transition: border-color 0.25s;
+}
+button {
+  border: none;
+  padding: 0.5em 1em;
+  margin: 0;
+  color: var(--primary);
+  font-weight: 500;
+  font-size: 1em;
+  font-family: inherit;
 }
 .expandable {
-  margin: 0.2em;
-  padding: 0.4em 1em;
+  padding: 0.4em 0;
+  margin: 0;
+  font-size: 1.1em;
+  background-color: transparent;
 }
 a.button {
   text-decoration: none;

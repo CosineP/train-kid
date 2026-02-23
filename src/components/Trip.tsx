@@ -64,7 +64,7 @@ function Trip({ here }: { here: Geolocation | null }) {
         </>}
       </div>
     </form>
-    {from && to && (
+    {from && to && <>
       <Itineraries
         from={from}
         to={to}
@@ -72,7 +72,8 @@ function Trip({ here }: { here: Geolocation | null }) {
         atOffset={atOffset}
         arrivalTime={useArrivalTime && arrivalTime ? arrivalTime : null}
       />
-    )}
+      <hr />
+    </>}
   </>;
 }
 

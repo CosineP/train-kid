@@ -1,9 +1,10 @@
 import Arrival from "../viz/Arrival";
 import Departure from "../viz/Departure";
-import Expandable from "./Expandable";
 import Directions from "./Directions";
 import { SolvedTrip } from "../../model";
 import { Exp } from "../../model/trips/syntax";
+import { describe } from "../../model/analysis";
+import { useState } from "react";
 
 type DepartureData = {
   name: string;
@@ -19,21 +20,26 @@ type ItineraryProps = {
 };
 
 const Itinerary = ({ itinerary, knownArrival, at }: ItineraryProps) => {
-  return (
-    <div>
-      <h2>{itinerary.name}</h2>
-      <Expandable name="Plot">
-        {knownArrival ? (
-          <Departure itinerary={itinerary as DepartureData} />
-        ) : (
-          <Arrival itinerary={itinerary as SolvedTrip} at={at} />
-        )}
-      </Expandable>
-      <Expandable name="Directions">
-        <Directions trip={itinerary.trip} />
-      </Expandable>
+  const [open, setOpen] = useState<"plot" | "directions" | null>(null);
+  return <>
+    <h2>{itinerary.name}</h2>
+    {!knownArrival && <p className="glowing set-in">{describe(itinerary as SolvedTrip)}</p>}
+    <div className="set-in">
+      <button type="button" onClick={() => setOpen(open === "plot" ? null : "plot")} style={{ backgroundColor: open === "plot" ? '#a3197e' : undefined, margin: '0.2em', padding: '0.4em 1em' }}>
+        Plot
+      </button>
+      <button type="button" onClick={() => setOpen(open === "directions" ? null : "directions")} style={{ backgroundColor: open === "directions" ? '#a3197e' : undefined, margin: '0.2em', padding: '0.4em 1em' }}>
+        Directions
+      </button>
     </div>
-  );
+    {open === "plot" &&
+      (knownArrival ? (
+        <Departure itinerary={itinerary as DepartureData} />
+      ) : (
+        <Arrival itinerary={itinerary as SolvedTrip} at={at} />
+      ))}
+    {open === "directions" && <Directions trip={itinerary.trip} />}
+  </>;
 };
 
 export default Itinerary;

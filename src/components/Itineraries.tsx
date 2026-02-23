@@ -15,7 +15,7 @@ import Itinerary from "./Itinerary";
 type DepartureData = {
   name: string;
   samples: [Date, number][];
-  dominator: boolean;
+  dominated: boolean;
   trip: Exp;
 };
 
@@ -83,7 +83,7 @@ const Itineraries = ({ from, to, at, atOffset, arrivalTime }: {
     (async () => {
       if (cancelled) return;
       const trips = itineraries.map(tripFromItinerary);
-      const newDepartures: Omit<DepartureData, 'dominator'>[] = [];
+      const newDepartures: Omit<DepartureData, 'dominated'>[] = [];
       const compilingTrips = trips.map(t => compileTrip(t, at, 64));
       const preparedResults = await Promise.all(preparingTrips);
       for (let i = 0; i < compilingTrips.length; i++) {
@@ -99,7 +99,7 @@ const Itineraries = ({ from, to, at, atOffset, arrivalTime }: {
       const doms = departuresWithDominators(newDepartures.map(d => d.samples));
       const withNames = newDepartures.map((d, i) => ({
         ...d,
-        dominator: doms[i]?.dominator ?? false
+        dominated: doms[i]?.dominated ?? true
       }));
       setDepartureTrips(withNames);
     })();
@@ -110,16 +110,16 @@ const Itineraries = ({ from, to, at, atOffset, arrivalTime }: {
     return <></>;
   }
 
-  const dominators = arrivalTime
-    ? departureTrips.filter(d => d.dominator)
-    : arrivalTrips.filter(t => t.dominator);
-  const nondominators = arrivalTime
-    ? departureTrips.filter(d => !d.dominator)
-    : arrivalTrips.filter(t => !t.dominator);
+  const best = arrivalTime
+    ? departureTrips.filter(d => !d.dominated)
+    : arrivalTrips.filter(t => !t.dominated);
+  const dominated = arrivalTime
+    ? departureTrips.filter(d => d.dominated)
+    : arrivalTrips.filter(t => t.dominated);
 
   return (
     <>
-      {dominators.map((d) => (
+      {best.map((d) => (
         <Itinerary
           key={d.name}
           itinerary={d}
@@ -127,9 +127,10 @@ const Itineraries = ({ from, to, at, atOffset, arrivalTime }: {
           at={at}
         />
       ))}
-      {nondominators.length > 0 && (
-        <Expandable name="Worse options">
-          {nondominators.map((d) => (
+      <br />
+      {dominated.length > 0 && (
+        <Expandable name="Slower options">
+          {dominated.map((d) => (
             <Itinerary
               key={d.name}
               itinerary={d}
