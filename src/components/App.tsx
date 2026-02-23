@@ -21,6 +21,7 @@ const App: React.FC = () => {
 
   return <>
     <TripPlanner />
+    {/* These are pathetically broken, so */}
     <NearbyRoutes />
     {showFlashMessage && (
       <FlashMessage

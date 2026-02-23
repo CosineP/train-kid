@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { mbta } from '../../model/global';
-import { nearbyStops, firstPrediction, predTime, normalizeRoute } from '../../model/mbta';
+import { nearbyStops, firstPrediction, predTime, normalizeRoute, routePatternsForRoute, firstPredictionByDirection, TimePrediction } from '../../model/mbta';
 import { arrivalTimes } from '../../model/arrival-model';
 import { bucketTimesByMinute, MinuteBuckets } from '../viz/arrival-plots';
 import QDP from '../viz/QDP';
-import { Stop, Route } from 'mbta-client';
+import { Stop, Route, RoutePattern } from 'mbta-client';
 
 type StopWithDistance = {
   stop: Stop;
   distance: number;
 };
 
-type RouteWithStops = {
+type RouteDirectionWithStops = {
   route: Route;
+  routePattern: RoutePattern;
   stops: StopWithDistance[];
   samples?: Date[];
   buckets?: MinuteBuckets;
@@ -20,7 +21,7 @@ type RouteWithStops = {
 };
 
 const NearbyRoutes: React.FC = () => {
-  const [routes, setRoutes] = useState<RouteWithStops[]>([]);
+  const [routeDirections, setRouteDirections] = useState<RouteDirectionWithStops[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,6 +37,7 @@ const NearbyRoutes: React.FC = () => {
     setError(null);
     try {
       const stops = await nearbyStops(mbta, lat, lon, 0.02); // ~1 mile radius
+      console.log('Nearby stops found:', stops.length);
       
       // Calculate distances and fetch routes for each stop
       const stopsWithDistance: StopWithDistance[] = stops.map(stop => ({
@@ -47,6 +49,7 @@ const NearbyRoutes: React.FC = () => {
       const nearestStops = stopsWithDistance
         .sort((a, b) => a.distance - b.distance)
         .slice(0, 5);
+      console.log('Nearest stops:', nearestStops.length, nearestStops.map(s => s.stop.attributes.name));
 
       // Fetch routes for each stop
       const stopsWithRoutes = await Promise.all(
@@ -61,7 +64,11 @@ const NearbyRoutes: React.FC = () => {
       );
 
       // Group stops by route
-      const routeMap = new Map<string, RouteWithStops>();
+      type TempRouteWithStops = {
+        route: Route;
+        stops: StopWithDistance[];
+      };
+      const routeMap = new Map<string, TempRouteWithStops>();
       
       for (const { stop, distance, routes: stopRoutes } of stopsWithRoutes) {
         for (const route of stopRoutes) {
@@ -73,7 +80,7 @@ const NearbyRoutes: React.FC = () => {
           }
           const routeData = routeMap.get(route.id)!;
           // Only add if not already in the list (avoid duplicates)
-          if (!routeData.stops.some(s => s.stop.id === stop.id)) {
+          if (!routeData.stops.some((s: StopWithDistance) => s.stop.id === stop.id)) {
             routeData.stops.push({ stop, distance });
           }
         }
@@ -82,56 +89,145 @@ const NearbyRoutes: React.FC = () => {
       // Sort stops within each route by distance
       const routesArray = Array.from(routeMap.values()).map(routeData => ({
         ...routeData,
-        stops: routeData.stops.sort((a, b) => a.distance - b.distance)
+        stops: routeData.stops.sort((a: StopWithDistance, b: StopWithDistance) => a.distance - b.distance)
       }));
 
       // Sort routes by the distance of their closest stop
-      routesArray.sort((a, b) => {
-        const minDistA = Math.min(...a.stops.map(s => s.distance));
-        const minDistB = Math.min(...b.stops.map(s => s.distance));
+      routesArray.sort((a: TempRouteWithStops, b: TempRouteWithStops) => {
+        const minDistA = Math.min(...a.stops.map((s: StopWithDistance) => s.distance));
+        const minDistB = Math.min(...b.stops.map((s: StopWithDistance) => s.distance));
         return minDistA - minDistB;
       });
+      
+      console.log('Routes found:', routesArray.length, routesArray.map(r => `${r.route.attributes.short_name || r.route.attributes.long_name} (${r.route.id})`));
 
-      // Fetch predictions and generate distributions for each route
+      // Fetch route patterns for each route and group by direction
       const now = new Date();
-      const routesWithPredictions = await Promise.all(
-        routesArray.map(async (routeData) => {
-          // Get the closest stop for this route
-          const closestStop = routeData.stops[0].stop;
+      const routeDirectionsList: RouteDirectionWithStops[] = [];
+      
+      console.log('Routes array:', routesArray.length, routesArray.map(r => r.route.id));
+      
+      for (const routeData of routesArray) {
+        try {
+          // Fetch route patterns for this route
+          const patterns = await routePatternsForRoute(mbta, routeData.route.id);
+          console.log(`Route ${routeData.route.id} patterns:`, patterns.length);
           
-          // Fetch first prediction
-          const prediction = await firstPrediction(mbta, closestStop.id);
-          if (!prediction) {
-            return routeData;
+          if (patterns.length === 0) {
+            console.warn(`No route patterns found for route ${routeData.route.id}`);
+            // Still add the route without direction info
+            routeDirectionsList.push({
+              route: routeData.route,
+              routePattern: { id: '', attributes: { name: '', direction_id: 0 }, relationships: { route: { data: { id: routeData.route.id } } } },
+              stops: routeData.stops,
+            });
+            continue;
           }
+          
+          // Group by direction_id
+          const patternsByDirection = new Map<number, RoutePattern[]>();
+          for (const pattern of patterns) {
+            const dirId = pattern.attributes.direction_id;
+            if (!patternsByDirection.has(dirId)) {
+              patternsByDirection.set(dirId, []);
+            }
+            patternsByDirection.get(dirId)!.push(pattern);
+          }
+          
+          console.log(`Route ${routeData.route.id} directions:`, Array.from(patternsByDirection.keys()));
 
-          // Get route ID (normalized)
-          const routeId = normalizeRoute(routeData.route.id);
-          const predDate = predTime(prediction);
-
-          // Generate arrival time distribution
-          try {
-            const samples = arrivalTimes(now, predDate, routeId);
+          // For each direction, create a RouteDirectionWithStops entry
+          for (const [directionId, dirPatterns] of patternsByDirection) {
+            // Use the first pattern for this direction (they should be similar)
+            const pattern = dirPatterns[0];
             
-            // Create buckets
-            const endTime = new Date(Math.max(...samples.map(t => t.getTime())) + 60 * 1000);
-            const buckets = bucketTimesByMinute(now, endTime, samples);
-            const height = buckets.buckets.length ? Math.max(...buckets.buckets, 1) : 0;
+            // Try stops in order of distance to find one with predictions for this direction
+            let prediction: TimePrediction | null = null;
+            for (const { stop } of routeData.stops) {
+              prediction = await firstPredictionByDirection(mbta, stop.id, routeData.route.id, directionId);
+              if (prediction) {
+                break; // Found a prediction for this direction
+              }
+            }
+            
+            if (!prediction) {
+              // No predictions found for this direction - still add the entry but without QDP
+              console.log(`No predictions found for route ${routeData.route.id} direction ${directionId}`);
+              routeDirectionsList.push({
+                route: routeData.route,
+                routePattern: pattern,
+                stops: routeData.stops,
+              });
+              continue;
+            }
 
-            return {
-              ...routeData,
-              samples,
-              buckets,
-              height
-            };
-          } catch (err) {
-            console.warn(`Failed to generate distribution for route ${routeId}:`, err);
-            return routeData;
+            // Get route ID (normalized)
+            const routeId = normalizeRoute(routeData.route.id);
+            const predDate = predTime(prediction);
+            
+            // Check if prediction is in the past
+            const predMinutesFromNow = (predDate.getTime() - now.getTime()) / 60000;
+            if (predMinutesFromNow < 0) {
+              console.warn(`Prediction is ${Math.abs(predMinutesFromNow).toFixed(1)} minutes in the past for route ${routeId} direction ${directionId}`);
+            }
+
+            // Generate arrival time distribution
+            try {
+              const samples = arrivalTimes(now, predDate, routeId);
+              
+              // Filter out samples that are in the past (historical deltas can push them back)
+              const futureSamples = samples.filter(s => s.getTime() >= now.getTime());
+              const pastSamplesCount = samples.length - futureSamples.length;
+              
+              if (pastSamplesCount > 0) {
+                console.log(`Filtered out ${pastSamplesCount} past samples (pred was ${predMinutesFromNow.toFixed(1)} min from now)`);
+              }
+              
+              // Use future samples only, or fall back to all samples if none are in the future
+              const samplesToUse = futureSamples.length > 0 ? futureSamples : samples;
+              
+              // Create buckets
+              const endTime = new Date(Math.max(...samplesToUse.map(t => t.getTime())) + 60 * 1000);
+              const buckets = bucketTimesByMinute(now, endTime, samplesToUse);
+              const height = buckets.buckets.length ? Math.max(...buckets.buckets, 1) : 0;
+
+              routeDirectionsList.push({
+                route: routeData.route,
+                routePattern: pattern,
+                stops: routeData.stops,
+                samples,
+                buckets,
+                height
+              });
+            } catch (err) {
+              console.warn(`Failed to generate distribution for route ${routeId} direction ${directionId}:`, err);
+              routeDirectionsList.push({
+                route: routeData.route,
+                routePattern: pattern,
+                stops: routeData.stops,
+              });
+            }
           }
-        })
-      );
+        } catch (err) {
+          console.warn(`Failed to fetch route patterns for route ${routeData.route.id}:`, err);
+          // Fallback: add route without direction info
+          routeDirectionsList.push({
+            route: routeData.route,
+            routePattern: { id: '', attributes: { name: '', direction_id: 0 }, relationships: { route: { data: { id: routeData.route.id } } } },
+            stops: routeData.stops,
+          });
+        }
+      }
 
-      setRoutes(routesWithPredictions);
+      // Sort by route, then by direction
+      routeDirectionsList.sort((a, b) => {
+        const routeCompare = a.route.id.localeCompare(b.route.id);
+        if (routeCompare !== 0) return routeCompare;
+        return a.routePattern.attributes.direction_id - b.routePattern.attributes.direction_id;
+      });
+      console.log(routeDirectionsList);
+
+      setRouteDirections(routeDirectionsList);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch nearby routes');
     } finally {
@@ -162,22 +258,31 @@ const NearbyRoutes: React.FC = () => {
 
   return (
     <>
-      <h1>Nearby Routes</h1>
-      {routes.map(({ route, buckets, height }) => (
-        <React.Fragment key={route.id}>
-          <h2 className="glowing">{route.attributes.short_name || route.attributes.long_name}</h2>
-          <div style={{marginLeft: "1em"}}>
-            {buckets && height ? (
-              <QDP
-                scale={height}
-                firstMinute={buckets.firstMinute}
-                buckets={buckets.buckets}
-                leaveBy={null}
-              />
-            ) : null}
-          </div>
-        </React.Fragment>
-      ))}
+      <h2>Nearby Routes</h2>
+      {routeDirections.map(({ route, routePattern, buckets, height }) => {
+        const routeName = route.attributes.short_name || route.attributes.long_name;
+        const directionName = routePattern.attributes.name || 
+          (routePattern.attributes.direction_id === 0 ? 'Outbound' : 'Inbound');
+        const key = `${route.id}-${routePattern.attributes.direction_id}`;
+        
+        return (
+          <React.Fragment key={key}>
+            <h2 className="glowing">
+              {routeName} {directionName && `(${directionName})`}
+            </h2>
+            <div style={{marginLeft: "1em"}}>
+              {buckets && height ? (
+                <QDP
+                  scale={height}
+                  firstMinute={buckets.firstMinute}
+                  buckets={buckets.buckets}
+                  leaveBy={null}
+                />
+              ) : null}
+            </div>
+          </React.Fragment>
+        );
+      })}
     </>
   );
 };

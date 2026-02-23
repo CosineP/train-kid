@@ -10,6 +10,7 @@ declare module "mbta-client" {
   export type Options = {
     stop?: string,
     id?: string,
+    route?: string,
     sort?: "arrival_time" | "departure_time";
     descending?: boolean;
     latitude?: string;
@@ -71,6 +72,17 @@ declare module "mbta-client" {
     };
   }
 
+  export interface RoutePattern {
+    id: string;
+    attributes: {
+      name: string;
+      direction_id: number;
+    };
+    relationships: {
+      route: Relationship;
+    };
+  }
+
   export interface Service {
     id: string;
     attributes: {
@@ -129,6 +141,7 @@ declare module "mbta-client" {
     fetchAlerts: (options: Options) => Promise<MBTAResponse<Alert>>;
     fetchShapes: (options: Options) => Promise<MBTAResponse<Shape>>;
     fetchRoutes: (options: Options) => Promise<MBTAResponse<Route>>;
+    fetchRoutePatterns: (options?: Options) => Promise<MBTAResponse<RoutePattern>>;
     fetchServices: (options: Options) => Promise<MBTAResponse<Service>>;
     fetchVehicles: (options: Options) => Promise<MBTAResponse<Vehicle>>;
     fetchSchedules: (options: Options) => Promise<MBTAResponse<Schedule>>;
