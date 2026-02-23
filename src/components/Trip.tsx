@@ -3,6 +3,7 @@ import Itineraries from './Itineraries';
 import TimeSelector from './TimeSelector';
 import LocationInput, { Located } from './LocationInput';
 import TimeSlider from '../viz/TimeSlider';
+import { fromMins, mins } from '../../model/util';
 
 type Geolocation = {
   lat: number;
@@ -68,7 +69,7 @@ function Trip({ here }: { here: Geolocation | null }) {
       <Itineraries
         from={from}
         to={to}
-        at={at}
+        baseAt={at}
         atOffset={atOffset}
         arrivalTime={useArrivalTime && arrivalTime ? arrivalTime : null}
       />

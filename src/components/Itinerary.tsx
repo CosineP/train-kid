@@ -16,10 +16,10 @@ type DepartureData = {
 type ItineraryProps = {
   itinerary: DepartureData | SolvedTrip;
   knownArrival: boolean;
-  at: Date;
+  baseAt: Date;
 };
 
-const Itinerary = ({ itinerary, knownArrival, at }: ItineraryProps) => {
+const Itinerary = ({ itinerary, knownArrival, baseAt }: ItineraryProps) => {
   const [open, setOpen] = useState<"plot" | "directions" | null>(null);
   return <>
     <h2>{itinerary.name}</h2>
@@ -36,7 +36,7 @@ const Itinerary = ({ itinerary, knownArrival, at }: ItineraryProps) => {
       (knownArrival ? (
         <Departure itinerary={itinerary as DepartureData} />
       ) : (
-        <Arrival itinerary={itinerary as SolvedTrip} at={at} />
+        <Arrival itinerary={itinerary as SolvedTrip} baseAt={baseAt} />
       ))}
     {open === "directions" && <Directions trip={itinerary.trip} />}
   </>;

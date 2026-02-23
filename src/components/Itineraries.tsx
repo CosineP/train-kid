@@ -4,13 +4,11 @@ import { computeTripArrivalTimes, PreparedTrip, prepareTripEvaluation, SolvedTri
 import { arrivalsWithDominators, sortedByArrival, departuresWithDominators } from "../../model/analysis";
 import { Itinerary as OTPItinerary } from "@opentripplanner/types";
 import type { Located } from './LocationInput';
-import { fromMins, mins } from "../../model/util";
 import { arrivalProbs } from "../workers/solverWorker";
-import { compileTrip } from "../../model";
-import { tripFromItinerary } from "../planning/planning";
 import { Exp } from "../../model/trips/syntax";
 import Expandable from "./Expandable";
 import Itinerary from "./Itinerary";
+import { fromMins, mins } from "../../model/util";
 
 type DepartureData = {
   name: string;
@@ -19,10 +17,10 @@ type DepartureData = {
   trip: Exp;
 };
 
-const Itineraries = ({ from, to, at, atOffset, arrivalTime }: {
+const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
   from: Located;
   to: Located;
-  at: Date;
+  baseAt: Date;
   atOffset: number;
   arrivalTime?: Date | null;
 }) => {
@@ -38,20 +36,20 @@ const Itineraries = ({ from, to, at, atOffset, arrivalTime }: {
       if (cancelled) return;
       setItineraries(itins);
       const preparingTrips = itins.map(itinerary =>
-        prepareTripEvaluation(itinerary, at));
+        prepareTripEvaluation(itinerary, baseAt));
       if (cancelled) return;
       setPreparingTrips(preparingTrips);
     };
-    if (!from || !to || !at) {
+    if (!from || !to || !baseAt) {
       setArrivalTrips([]);
       setDepartureTrips([]);
       setPreparingTrips(undefined);
       setItineraries([]);
       return;
     }
-    predictivePlan(from, to, at, loadTrips);
+    predictivePlan(from, to, baseAt, loadTrips);
     return () => { cancelled = true; };
-  }, [from, to, at.getTime()]);
+  }, [from, to, baseAt.getTime()]);
 
   // If arrivalTime is not present: calculate arrival times and dominators
   useEffect(() => {
@@ -60,19 +58,20 @@ const Itineraries = ({ from, to, at, atOffset, arrivalTime }: {
       return;
     }
     (async () => {
-      const fullAt = fromMins(mins(at) + atOffset);
+      if (cancelled) return;
+      const at = fromMins(mins(baseAt) + atOffset);
       const solving: Promise<SolvedTrip | undefined>[] =
         preparingTrips.map(preparing =>
           preparing.then(prepared =>
-            prepared && computeTripArrivalTimes(prepared, fullAt)));
+            prepared && computeTripArrivalTimes(prepared, at)));
       const solved: SolvedTrip[] = (await Promise.all(solving))
-        .filter(p => p !== undefined) as SolvedTrip[];
+        .filter(p => p !== undefined);
       if (cancelled) return;
       const doms = arrivalsWithDominators(sortedByArrival(solved));
       setArrivalTrips(doms);
     })();
     return () => { cancelled = true; };
-  }, [preparingTrips, atOffset, arrivalTime]);
+  }, [preparingTrips, baseAt, atOffset, arrivalTime]);
 
   // If arrivalTime is present: calculate arrivalProbs and departuresWithDominators
   useEffect(() => {
@@ -82,31 +81,28 @@ const Itineraries = ({ from, to, at, atOffset, arrivalTime }: {
     }
     (async () => {
       if (cancelled) return;
-      const trips = itineraries.map(tripFromItinerary);
-      const newDepartures: Omit<DepartureData, 'dominated'>[] = [];
-      const compilingTrips = trips.map(t => compileTrip(t, at, 64));
-      const preparedResults = await Promise.all(preparingTrips);
-      for (let i = 0; i < compilingTrips.length; i++) {
-        if (cancelled) return;
-        const compiled = await compilingTrips[i];
-        const samples = await arrivalProbs(compiled.exp, at, arrivalTime);
-        const prepared = preparedResults[i];
-        if (prepared) {
-          newDepartures.push({ name: compiled.name, samples, trip: prepared.enriched });
-        }
-      }
+      const at = fromMins(mins(baseAt) + atOffset);
+      const solving: Promise<DepartureData | undefined>[] =
+        preparingTrips.map(preparing =>
+          preparing.then(prepared =>
+            prepared &&
+              arrivalProbs(prepared.grounded, at, arrivalTime)
+                .then(samples => ({
+                  samples,
+                  name: prepared.name,
+                  trip: prepared.grounded,
+                  dominated: false,
+                }))));
+      const solved: DepartureData[] = (await Promise.all(solving))
+        .filter(p => p !== undefined);
       if (cancelled) return;
-      const doms = departuresWithDominators(newDepartures.map(d => d.samples));
-      const withNames = newDepartures.map((d, i) => ({
-        ...d,
-        dominated: doms[i]?.dominated ?? true
-      }));
-      setDepartureTrips(withNames);
+      const doms = departuresWithDominators(solved);
+      setDepartureTrips(doms);
     })();
     return () => { cancelled = true; };
-  }, [preparingTrips, itineraries, at, arrivalTime]);
+  }, [preparingTrips, itineraries, baseAt, atOffset, arrivalTime]);
 
-  if (!from || !to || !at) {
+  if (!from || !to || !baseAt) {
     return <></>;
   }
 
@@ -117,14 +113,34 @@ const Itineraries = ({ from, to, at, atOffset, arrivalTime }: {
     ? departureTrips.filter(d => d.dominated)
     : arrivalTrips.filter(t => t.dominated);
 
+  // Check for duplicate names in best array
+  const bestNames = best.map(d => d.name);
+  const bestUniqueNames = new Set(bestNames);
+  if (bestNames.length !== bestUniqueNames.size) {
+    const duplicates = bestNames.filter((name, index) => bestNames.indexOf(name) !== index);
+    console.error('Duplicate names in best array:', duplicates);
+    debugger;
+  }
+
+  // Check for duplicate names in dominated array
+  const dominatedNames = dominated.map(d => d.name);
+  const dominatedUniqueNames = new Set(dominatedNames);
+  if (dominatedNames.length !== dominatedUniqueNames.size) {
+    const duplicates = dominatedNames.filter((name, index) => dominatedNames.indexOf(name) !== index);
+    console.error('Duplicate names in dominated array:', duplicates);
+    debugger;
+  }
+
+  
+
   return (
     <>
       {best.map((d) => (
         <Itinerary
           key={d.name}
-          itinerary={d}
+          itinerary={d as any}
           knownArrival={!!arrivalTime}
-          at={at}
+          baseAt={baseAt}
         />
       ))}
       <br />
@@ -133,9 +149,9 @@ const Itineraries = ({ from, to, at, atOffset, arrivalTime }: {
           {dominated.map((d) => (
             <Itinerary
               key={d.name}
-              itinerary={d}
+              itinerary={d as any}
               knownArrival={!!arrivalTime}
-              at={at}
+              baseAt={baseAt}
             />
           ))}
         </Expandable>
