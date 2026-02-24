@@ -3,9 +3,8 @@ import { Itinerary, Leg, LegRoute, Stop } from "@opentripplanner/types";
 import { memo } from "../../model/util";
 import type { Located } from '../components/LocationInput';
 
-const NOMINATIM = import.meta.env.VITE_NOMINATIM_URL ?? "https://nominatim.openstreetmap.org/search";
-
-const OTP: string = import.meta.env.VITE_OTP_URL ?? "https://trainkid.boston/otp/gtfs/v1";
+const NOMINATIM = import.meta.env.VITE_NOMINATIM_URL;
+const OTP = import.meta.env.VITE_OTP_URL;
 
 const PLAN_CACHE_KEY = "plan-cache-v1";
 const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
@@ -48,7 +47,7 @@ const plan = async (from: Located, to: Located, start: Date): Promise<Itinerary[
             from { name lat lon stop { gtfsId name } }
             to { name lat lon stop { gtfsId name } }
             route { gtfsId shortName longName }
-            legGeometry { length points }
+            legGeometry { length }
           }
         }
       }

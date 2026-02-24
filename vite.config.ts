@@ -8,9 +8,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [react()],
   define: {
     "import.meta.env.VITE_NOMINATIM_URL":
-      mode === "development" ? JSON.stringify("/nominatim/search") : undefined,
+      mode === "development" ? JSON.stringify("/nominatim/search") : JSON.stringify("https://nominatim.openstreetmap.org/search"),
     "import.meta.env.VITE_OTP_URL":
-      mode === "development" ? JSON.stringify("/otp/gtfs/v1") : undefined,
+      mode === "development" ? JSON.stringify("/otp/gtfs/v1") : JSON.stringify("https://trainkid.boston/otp/gtfs/v1"),
   },
   resolve: {
     alias: {

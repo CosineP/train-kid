@@ -10,7 +10,7 @@ import Expandable from "./Expandable";
 import Itinerary from "./Itinerary";
 import { fromMins, mins } from "../../model/util";
 
-type DepartureData = {
+export type DepartureData = {
   name: string;
   samples: [Date, number][];
   dominated: boolean;
@@ -112,24 +112,6 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
   const dominated = arrivalTime
     ? departureTrips.filter(d => d.dominated)
     : arrivalTrips.filter(t => t.dominated);
-
-  // Check for duplicate names in best array
-  const bestNames = best.map(d => d.name);
-  const bestUniqueNames = new Set(bestNames);
-  if (bestNames.length !== bestUniqueNames.size) {
-    const duplicates = bestNames.filter((name, index) => bestNames.indexOf(name) !== index);
-    console.error('Duplicate names in best array:', duplicates);
-    debugger;
-  }
-
-  // Check for duplicate names in dominated array
-  const dominatedNames = dominated.map(d => d.name);
-  const dominatedUniqueNames = new Set(dominatedNames);
-  if (dominatedNames.length !== dominatedUniqueNames.size) {
-    const duplicates = dominatedNames.filter((name, index) => dominatedNames.indexOf(name) !== index);
-    console.error('Duplicate names in dominated array:', duplicates);
-    debugger;
-  }
 
   
 
