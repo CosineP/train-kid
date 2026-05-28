@@ -18,26 +18,24 @@ function Trip({ here }: { here: Geolocation | null }) {
   const [at, setAt] = useState<Date>(new Date());
   const [atOffset, setAtOffset] = useState(0);
 
-  // Previously, we limited planning to times no more than 2 hours in the future.
-  // That logic is now removed, but could be re-added here if needed.
-  return <>
+ return <>
     <form style={{ marginTop: "20px", display: "contents" }}>
       <LocationInput
         located={from}
-        onSelect={promise => {
+        onSelect={loc => {
           setAt(new Date());
           setAtOffset(0);
-          promise.then(setFrom);
+          setFrom(loc);
         }}
         placeholder="From"
         here={here}
       />
       <LocationInput
         located={to}
-        onSelect={promise => {
+        onSelect={loc => {
           setAt(new Date());
           setAtOffset(0);
-          promise.then(setTo);
+          setTo(loc);
         }}
         placeholder="To"
         here={here}

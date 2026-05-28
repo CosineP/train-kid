@@ -14,7 +14,6 @@ const App: React.FC = () => {
   const { updateInfo } = useGTFSChecker();
   const [showFlashMessage, setShowFlashMessage] = React.useState(false);
   const [here, setHere] = React.useState<Geolocation | null>(null);
-  const [hasAcquiredOnMount, setHasAcquiredOnMount] = React.useState(false);
 
   // Show flash message when GTFS update is available
   React.useEffect(() => {
@@ -38,7 +37,6 @@ const App: React.FC = () => {
           lon: pos.coords.longitude,
         };
         setHere(newLoc);
-        setHasAcquiredOnMount(true);
       },
       () => {
         // Geolocation failed - don't update state
@@ -80,9 +78,7 @@ const App: React.FC = () => {
 
   return <>
     <Trip here={here} />
-    {hasAcquiredOnMount && here && <Expandable name="Nearby Routes">
-      <NearbyRoutes here={here} />
-    </Expandable>}
+    <NearbyRoutes here={here} />
     {showFlashMessage && (
       <FlashMessage
         message="Hey, Luna, if you're seeing this, GTFS is out of date."

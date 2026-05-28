@@ -38,6 +38,13 @@ const plan = async (from: Located, to: Located, start: Date): Promise<Itinerary[
         } }
       }
       dateTime: { earliestDeparture: "${start.toISOString()}" }
+      searchWindow: "PT4H"
+      itineraryFilter: {
+        groupSimilarityKeepOne: 0.95,
+        groupSimilarityKeepThree: 0.9,
+        groupedOtherThanSameLegsMaxCostMultiplier: 0.0
+      }
+      first: 20
     ) {
       edges {
         node {
