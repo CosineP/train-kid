@@ -1,5 +1,4 @@
 import QDP from './QDP.tsx';
-import { describe } from '../../model/analysis/index.ts';
 import { SolvedTrip } from '../../model/index.ts';
 import { bucketsFor } from './arrival-plots';
 import { zip } from '../../model/util.ts';

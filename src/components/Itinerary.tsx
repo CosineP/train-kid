@@ -21,6 +21,12 @@ type ItineraryProps = {
 
 const Itinerary = ({ itinerary, knownArrival, baseAt }: ItineraryProps) => {
   const [open, setOpen] = useState<"plot" | "directions" | null>(null);
+  if (itinerary.samples.length === 0) {
+    return <>
+      <h2>{itinerary.name}</h2>
+      <p>An internal error occurred while computing the arrival times.</p>
+    </>;
+  }
   return <>
     <h2>{itinerary.name}</h2>
     {!knownArrival && <p className="glowing set-in">{describe(itinerary as SolvedTrip)}</p>}
