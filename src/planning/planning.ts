@@ -147,13 +147,20 @@ const sameItineraries = (a: Itinerary[], b: Itinerary[]): boolean => {
  * Plan trips using cache for immediate display and a fresh request for updates.
  * `then` may be invoked twice (cached result and fresh result) and must be idempotent
  * so that a later invocation can replace the earlier one if different.
+ * 
+ * `done` is invoked when the remote plan has been successfully fetched. If `then` is called a second time, done is called *after* `then` returns.
+ * `error` is invoked when the remote plan fails.
  */
-export const predictivePlan = (from: Located, to: Located, at: Date, then: (itins: Itinerary[]) => void) => {
+export const predictivePlan = (from: Located, to: Located, at: Date, then: (itins: Itinerary[]) => void, done: () => void = () => {}, error: (err: any) => void = () => {}) => {
   const cached = findCachedPlan(from, to);
   planItineraries(from, to, at).then(itins => {
-    if (cached && sameItineraries(cached, itins)) return;
-    then(itins);
-  }).catch(err => console.error("Planning failed", err));
+    if (cached && sameItineraries(cached, itins)) {
+      done();
+    } else {
+      then(itins);
+      done();
+    }
+  }).catch(error);
   if (cached) {
     then(cached);
   }

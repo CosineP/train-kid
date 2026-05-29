@@ -1,9 +1,8 @@
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
 import Itineraries from './Itineraries';
 import TimeSelector from './TimeSelector';
 import LocationInput, { Located } from './LocationInput';
 import TimeSlider from '../viz/TimeSlider';
-import { fromMins, mins } from '../../model/util';
 
 type Geolocation = {
   lat: number;
