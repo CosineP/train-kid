@@ -3,7 +3,7 @@ import Trip from './Trip';
 import FlashMessage from './FlashMessage';
 import { useGTFSChecker } from '../services/gtfsChecker';
 import NearbyRoutes from './NearbyRoutes';
-import Expandable from './Expandable';
+import Feedback from './Feedback';
 
 type Geolocation = {
   lat: number;
@@ -77,8 +77,12 @@ const App: React.FC = () => {
   };
 
   return <>
+    <br />
     <Trip here={here} />
+    <hr style={{ position: 'sticky', left: 0 }} />
     <NearbyRoutes here={here} />
+    <hr style={{ position: 'sticky', left: 0 }} />
+    <Feedback />
     {showFlashMessage && (
       <FlashMessage
         message="Hey, Luna, if you're seeing this, GTFS is out of date."
@@ -86,6 +90,8 @@ const App: React.FC = () => {
         onDismiss={handleDismissFlashMessage}
       />
     )}
+    <hr style={{ position: 'sticky', left: 0 }} />
+    <p className="set-in">Version {import.meta.env.VITE_APP_VERSION}</p>
   </>;
 };
 

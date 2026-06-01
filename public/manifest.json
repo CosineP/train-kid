@@ -6,7 +6,6 @@
   "id": "train_kid",
   "description": "Probabilistic trip evaluation for the MBTA",
   "start_url": "https://trainkid.boston/",
-  "version": "1.4.0",
   "display": "standalone",
   "icons": [
     {

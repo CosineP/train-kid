@@ -1,0 +1,61 @@
+server {
+    server_name trainkid.boston;
+
+    root /var/www/train-kid/;
+
+    location / {
+        index index.html;
+        if_modified_since before;
+    }
+
+    location /otp/ {
+        proxy_pass http://localhost:8080/otp/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /graphiql {
+        proxy_pass http://localhost:8080/graphiql;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /feedback {
+        proxy_pass http://localhost:3000/feedback;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /mbta-gtfs {
+        proxy_pass https://cdn.mbta.com/MBTA_GTFS.zip;
+        proxy_ssl_server_name on;
+        proxy_ssl_name cdn.mbta.com;
+        proxy_set_header Host cdn.mbta.com;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_pass_request_headers on;
+        proxy_http_version 1.1;
+    }
+
+    listen [::]:443 ssl; # managed by Certbot
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/trainkid.boston/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/trainkid.boston/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+
+}
+
+server {
+    if ($host = trainkid.boston) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+    server_name trainkid.boston;
+    listen 80;
+    listen [::]:80;
+    return 404; # managed by Certbot
+
+
+}

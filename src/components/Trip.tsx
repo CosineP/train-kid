@@ -70,7 +70,6 @@ function Trip({ here }: { here: Geolocation | null }) {
         atOffset={atOffset}
         arrivalTime={useArrivalTime && arrivalTime ? arrivalTime : null}
       />
-      <hr />
     </>}
   </>;
 }
