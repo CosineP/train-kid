@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { predictivePlan } from "../planning/planning";
 import { computeTripArrivalTimes, PreparedTrip, prepareTripEvaluation, SolvedTrip, TripError } from "../../model";
 import { arrivalsWithDominators, sortedByArrival, departuresWithDominators } from "../../model/analysis";
@@ -32,6 +32,21 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
   const [loading, setLoading] = useState(false);
   const [doneLoadingWhenEffectDone, setDoneLoadingWhenEffectDone] = useState(false);
   const [tripErrors, setTripErrors] = useState<TripError[]>([]);
+  const [displayOrder, setDisplayOrder] = useState<string[] | null>(null);
+  const [showSlower, setShowSlower] = useState(false);
+  const prevAtOffset = useRef(atOffset);
+
+  useEffect(() => {
+    if (prevAtOffset.current !== atOffset) {
+      prevAtOffset.current = atOffset;
+      setShowSlower(true);
+    }
+  }, [atOffset]);
+
+  useEffect(() => {
+    setShowSlower(false);
+    prevAtOffset.current = atOffset;
+  }, [from, to, baseAt.getTime()]);
 
   // Common logic: call predictivePlan and prepare trip evaluation
   useEffect(() => {
@@ -63,6 +78,7 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
     const done = () => {
       setDoneLoadingWhenEffectDone(true);
     }
+    setDisplayOrder(null);
     predictivePlan(from, to, baseAt, loadTrips, done, error);
     return () => { cancelled = true; };
   }, [from, to, baseAt.getTime()]);
@@ -88,6 +104,9 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
       if (cancelled) return;
       const doms = arrivalsWithDominators(sortedByArrival(solved.filter(s => !('error' in s)) as SolvedTrip[]));
       const errors = solved.filter(s => 'error' in s) as TripError[];
+      if (atOffset === 0) {
+        setDisplayOrder(doms.map((d) => d.name));
+      }
       setArrivalTrips(doms);
       setTripErrors(errors);
       if (doneLoadingWhenEffectDone) {
@@ -127,6 +146,9 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
       setTripErrors(errors);
       if (cancelled) return;
       const doms = departuresWithDominators(solved);
+      if (atOffset === 0) {
+        setDisplayOrder(doms.map((d) => d.name));
+      }
       setDepartureTrips(doms);
       if (doneLoadingWhenEffectDone) {
         setLoading(false);
@@ -140,38 +162,44 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
     return <></>;
   }
 
-  const best = arrivalTime
-    ? departureTrips.filter(d => !d.dominated)
-    : arrivalTrips.filter(t => !t.dominated);
-  const dominated = arrivalTime
-    ? departureTrips.filter(d => d.dominated)
-    : arrivalTrips.filter(t => t.dominated);
+  type TripRow = SolvedTrip | DepartureData;
+  const trips: TripRow[] = arrivalTime ? departureTrips : arrivalTrips;
+  const ordered: TripRow[] = displayOrder
+    ? displayOrder
+        .map((name) => trips.find((t) => t.name === name))
+        .filter((t): t is TripRow => t !== undefined)
+    : trips;
 
-  
+  const hasSlower = ordered.some((d) => d.dominated);
 
   return (
     <>
-      {best.map((d) => (
-        <Itinerary
-          key={d.name}
-          itinerary={d as any}
-          knownArrival={!!arrivalTime}
-          baseAt={baseAt}
-        />
-      ))}
-      <br />
-      {dominated.length > 0 && (
-        <Expandable name="Slower options">
-          {dominated.map((d) => (
-            <Itinerary
-              key={d.name}
-              itinerary={d as any}
-              knownArrival={!!arrivalTime}
-              baseAt={baseAt}
-            />
-          ))}
-        </Expandable>
+      {hasSlower && (
+        <label className="set-in" style={{ display: "block", marginBottom: "0.5em" }}>
+          <input
+            id="showSlower"
+            type="checkbox"
+            checked={showSlower}
+            onChange={(e) => setShowSlower(e.target.checked)}
+            style={{ margin: "0 .3em" }}
+          />
+          Show slower options
+        </label>
       )}
+      {ordered.map((d) => {
+        if (d.dominated && !showSlower) {
+          return null;
+        }
+        return (
+          <Itinerary
+            key={d.name}
+            itinerary={d as any}
+            knownArrival={!!arrivalTime}
+            baseAt={baseAt}
+            dominated={d.dominated}
+          />
+        );
+      })}
       {tripErrors.length > 0 && (
         <Expandable name="Trips with errors">
           {tripErrors.map((d) => <>
