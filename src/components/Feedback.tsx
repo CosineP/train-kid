@@ -41,6 +41,8 @@ const Feedback: React.FC = () => {
           style={{ width: 'calc(100% - 40px)', height: '8em', display: 'block', margin: '0.5em 0' }}
         />
         <input type="hidden" name="version" value={import.meta.env.VITE_APP_VERSION} />
+        <input type="hidden" name="first-use" value={localStorage.getItem('first-use') ?? "impossible"} />
+        <input type="hidden" name="token" value={localStorage.getItem('token') ?? "impossible"} />
         <button type="submit" disabled={status === 'submitting' || !text.trim()}>
           {status === 'submitting' ? 'Sending…' : 'Submit'}
         </button>

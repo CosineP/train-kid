@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => ({
       mode === "development" ? JSON.stringify("/otp/gtfs/v1") : JSON.stringify("https://trainkid.boston/otp/gtfs/v1"),
     "import.meta.env.VITE_FEEDBACK_URL":
       mode === "development" ? JSON.stringify("/feedback") : JSON.stringify("https://trainkid.boston/feedback"),
+    "import.meta.env.VITE_TELEMETRY_URL": JSON.stringify("https://trainkid.boston/telemetry"),
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version),
   },
   resolve: {

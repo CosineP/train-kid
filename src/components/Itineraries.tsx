@@ -43,13 +43,28 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
     }
   }, [atOffset]);
 
-  useEffect(() => {
-    setShowSlower(false);
-    prevAtOffset.current = atOffset;
-  }, [from, to, baseAt.getTime()]);
-
   // Common logic: call predictivePlan and prepare trip evaluation
   useEffect(() => {
+    // Telemetry
+    fetch(import.meta.env.VITE_TELEMETRY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        event: 'plan',
+        from,
+        to,
+        token: localStorage.getItem('token') ?? 'impossible',
+        'first-use': localStorage.getItem('first-use') ?? 'impossible',
+        version: import.meta.env.VITE_APP_VERSION,
+      }),
+    })
+      .then((res) => {
+        if (res.ok) console.log('telemetry: plan');
+        else console.error('telemetry: plan failed', res.status);
+      })
+      .catch((err) => console.error('telemetry: plan failed', err));
+
+    // Compute trips
     let cancelled = false;
     let loadedCached = false;
     setLoading(true);

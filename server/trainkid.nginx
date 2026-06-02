@@ -26,6 +26,12 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
     }
 
+    location /telemetry {
+        proxy_pass http://localhost:3000/telemetry;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
     location /mbta-gtfs {
         proxy_pass https://cdn.mbta.com/MBTA_GTFS.zip;
         proxy_ssl_server_name on;
