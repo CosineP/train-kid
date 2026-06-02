@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { mbta } from '../../model/global';
 import { nearbyStops, predTime, normalizeRoute, routePatternsForRoute, firstPredictionByDirection, TimePrediction } from '../../model/mbta';
 import { arrivalTimes } from '../../model/arrival-model';
+import { fromMins } from '../../model/util';
 import { bucketTimesByMinute, MinuteBuckets } from '../viz/arrival-plots';
 import QDP from '../viz/QDP';
 import { RoutePattern } from 'mbta-client';
@@ -51,7 +52,8 @@ const NearbyRoutes: React.FC<{ here: Geolocation | null }> = ({ here }) => {
           const now = new Date();
 
           // Generate arrival time distribution
-          const samples = arrivalTimes(now, predDate, normalizeRoute(route));
+          const samples = arrivalTimes(now, predDate, normalizeRoute(route))
+            .toQuantiles(64).map(fromMins);
         
           // Create buckets
           const endTime = new Date(Math.max(...samples.map(t => t.getTime())) + 60 * 1000);
