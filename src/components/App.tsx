@@ -1,4 +1,5 @@
 import React from 'react';
+import { getCurrentPosition } from '../geolocation';
 import Trip from './Trip';
 import FlashMessage from './FlashMessage';
 import { useGTFSChecker } from '../services/gtfsChecker';
@@ -30,7 +31,7 @@ const App: React.FC = () => {
 
   // Get geolocation on mount
   React.useEffect(() => {
-    navigator.geolocation.getCurrentPosition(
+    getCurrentPosition(
       pos => {
         const newLoc = {
           lat: pos.coords.latitude,
@@ -48,7 +49,7 @@ const App: React.FC = () => {
   // Get geolocation every minute
   React.useEffect(() => {
     const interval = setInterval(() => {
-      navigator.geolocation.getCurrentPosition(
+      getCurrentPosition(
         pos => {
           const newLoc = {
             lat: pos.coords.latitude,

@@ -44,6 +44,11 @@ export default defineConfig(({ mode }) => ({
       mode === "development" ? JSON.stringify("/feedback") : JSON.stringify("https://trainkid.boston/feedback"),
     "import.meta.env.VITE_TELEMETRY_URL": JSON.stringify("https://trainkid.boston/telemetry"),
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version),
+    // Fixed position for local dev (Allston-ish); null in production builds
+    'import.meta.env.VITE_DEV_GEO':
+      mode === 'development'
+        ? JSON.stringify({ lat: 42.3517, lon: -71.1349 })
+        : 'null',
   },
   resolve: {
     alias: {

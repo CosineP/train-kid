@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getCurrentPosition } from '../geolocation';
 import { geocode } from '../planning/planning';
 
 export type Located = {
@@ -121,7 +122,7 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
       return;
     }
     const gen = geocodeGeneration.current;
-    navigator.geolocation.getCurrentPosition(
+    getCurrentPosition(
       pos => {
         if (gen !== geocodeGeneration.current) return;
         selectLocated({
