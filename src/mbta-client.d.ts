@@ -5,12 +5,21 @@ declare module "mbta-client" {
   type FetchServiceFunction = (url: string, options?: RequestInit) => Promise<any>;
   type Relationship = { data: { id: string } };
 
-  export type MBTAResponse<T> = { data: T[] };
+  export type MBTAResponse<T> = { data: T[]; included?: JsonApiResource[] };
+
+  export type JsonApiResource = {
+    id: string;
+    type: string;
+    attributes: Record<string, unknown>;
+    relationships?: Record<string, Relationship | { data: { id: string; type: string } }>;
+  };
 
   export type Options = {
     stop?: string,
     id?: string,
     route?: string,
+    direction_id?: number,
+    include?: string,
     sort?: "arrival_time" | "departure_time";
     descending?: boolean;
     latitude?: string;
@@ -120,6 +129,7 @@ declare module "mbta-client" {
     attributes: {
       departure_time?: string;
       arrival_time?: string;
+      direction_id?: number;
     };
   }
 
