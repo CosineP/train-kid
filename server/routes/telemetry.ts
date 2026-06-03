@@ -21,3 +21,4 @@ export function registerTelemetryRoutes(fastify: FastifyInstance): void {
     return reply.code(204).send();
   });
 }
+
