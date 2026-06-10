@@ -1,16 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 
 const FEEDBACK_DIR = join(process.cwd(), 'feedback');
 
 export function registerFeedbackRoutes(fastify: FastifyInstance): void {
   fastify.post('/feedback', async (request, reply) => {
     const body = request.body as any;
-
-    if (!body.feedback?.trim()) {
-      return reply.code(400).send({ error: 'feedback is required' });
-    }
 
     const payload = {
       ...body,

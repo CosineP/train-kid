@@ -16,11 +16,13 @@ const Feedback: React.FC = () => {
     try {
       const res = await fetch(import.meta.env.VITE_FEEDBACK_URL, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain',
-          'X-App-Version': import.meta.env.VITE_APP_VERSION,
-        },
-        body: text,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          feedback: text.trim(),
+          version: import.meta.env.VITE_APP_VERSION,
+          firstUse: localStorage.getItem('first-use') ?? 'impossible',
+          token: localStorage.getItem('token') ?? 'impossible',
+        }),
       });
       if (!res.ok) throw new Error(`Failed to send (${res.status})`);
       setStatus('success');
@@ -40,9 +42,6 @@ const Feedback: React.FC = () => {
           disabled={status === 'submitting'}
           style={{ width: 'calc(100% - 40px)', height: '8em', display: 'block', margin: '0.5em 0' }}
         />
-        <input type="hidden" name="version" value={import.meta.env.VITE_APP_VERSION} />
-        <input type="hidden" name="first-use" value={localStorage.getItem('first-use') ?? "impossible"} />
-        <input type="hidden" name="token" value={localStorage.getItem('token') ?? "impossible"} />
         <button type="submit" disabled={status === 'submitting' || !text.trim()}>
           {status === 'submitting' ? 'Sending…' : 'Submit'}
         </button>

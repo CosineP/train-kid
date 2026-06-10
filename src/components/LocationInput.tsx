@@ -23,6 +23,11 @@ interface LocationInputProps {
 const STORAGE_KEY = 'locations-v1';
 export const CURRENT_LOCATION = '📍 Current location';
 
+function stripParens(name: string): string {
+  const m = name.match(/^\((.*)\)$/);
+  return m ? m[1] : name;
+}
+
 function getSavedLocations(): Located[] {
   return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 }
@@ -56,6 +61,7 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
   const [geocodeError, setGeocodeError] = useState(false);
   const overlayInputRef = useRef<HTMLInputElement>(null);
   const geocodeGeneration = useRef(0);
+  const hereWhenOpenedRef = useRef<Geolocation | null>(null);
 
   useEffect(() => {
     setSaved(getSavedLocations());
@@ -63,11 +69,12 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
 
   // If parent changes located, update input
   useEffect(() => {
-    if (located) setInput(located.name);
+    if (located) setInput(stripParens(located.name));
   }, [located]);
 
   useEffect(() => {
     if (showDropdown) {
+      hereWhenOpenedRef.current = here ?? null;
       geocodeGeneration.current += 1;
       setGeocodeError(false);
       setIgnoreInputFilter(true);
@@ -97,10 +104,35 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
     ? filtered.find(loc => isLocationClose(loc, here))
     : null;
 
-  // Sort filtered list to put matching location first
-  const sortedFiltered = matchingLocation
-    ? [matchingLocation, ...filtered.map(loc => ({ ...loc, name: loc.name !== matchingLocation.name ? loc.name : `(${loc.name})`,  }))]
-    : filtered;
+  const hadHereOnOpen = hereWhenOpenedRef.current != null;
+
+  type ListItem = { loc: Located; displayName: string; isPinnedMatch: boolean };
+  let listItems: ListItem[];
+  if (matchingLocation) {
+    const cleanName = stripParens(matchingLocation.name);
+    const others = filtered.filter(loc => loc !== matchingLocation);
+    if (hadHereOnOpen) {
+      listItems = [
+        { loc: matchingLocation, displayName: cleanName, isPinnedMatch: true },
+        ...others.map(loc => ({ loc, displayName: stripParens(loc.name), isPinnedMatch: false })),
+      ];
+    } else {
+      listItems = [
+        { loc: matchingLocation, displayName: cleanName, isPinnedMatch: true },
+        ...filtered.map(loc => ({
+          loc,
+          displayName: loc === matchingLocation ? `(${cleanName})` : stripParens(loc.name),
+          isPinnedMatch: false,
+        })),
+      ];
+    }
+  } else {
+    listItems = filtered.map(loc => ({
+      loc,
+      displayName: stripParens(loc.name),
+      isPinnedMatch: false,
+    }));
+  }
 
   // Show 'Current location' only if input is empty, unless we are ignoring input, and no matching location
   const showCurrent = (ignoreInputFilter || !input.trim()) && !matchingLocation;
@@ -198,19 +230,20 @@ const LocationInput: React.FC<LocationInputProps> = ({ located, onSelect, placeh
                 {located?.name === CURRENT_LOCATION && ignoreInputFilter ? '📍 Refresh location' : CURRENT_LOCATION}
               </button>
             )}
-            {sortedFiltered.map(loc => (
+            {listItems.map(({ loc, displayName, isPinnedMatch }, i) => (
               <button 
-                key={loc.name} 
+                key={`${loc.lat},${loc.lon}-${isPinnedMatch ? 'pin' : i}`}
                 onClick={() => { 
-                  saveLocation(loc);
-                  selectLocated(loc);
+                  const selected = { ...loc, name: stripParens(loc.name) };
+                  saveLocation(selected);
+                  selectLocated(selected);
                   setShowDropdown(false); 
                 }}
               >
-                {loc === matchingLocation ? `📍 ${loc.name}` : loc.name}
+                {isPinnedMatch ? `📍 ${displayName}` : displayName}
               </button>
             ))}
-            <button onClick={handleBlur}>{input}</button>
+            {input && !ignoreInputFilter && <button onClick={handleBlur}>{input}</button>}
           </div>
         )}
     </>

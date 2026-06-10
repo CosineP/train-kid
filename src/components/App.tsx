@@ -78,7 +78,6 @@ const App: React.FC = () => {
   };
 
   return <>
-    <br />
     <Trip here={here} />
     <hr style={{ position: 'sticky', left: 0 }} />
     <NearbyRoutes here={here} />

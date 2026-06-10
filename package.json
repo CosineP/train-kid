@@ -1,14 +1,16 @@
 {
   "name": "train-kid",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node_modules/vitest/vitest.mjs --run"
+    "test": "node_modules/vitest/vitest.mjs --run",
+    "cap:icons": "mkdir -p assets && cp public/icon.png assets/icon.png && npx @capacitor/assets generate --android --iconBackgroundColor '#000000' --splashBackgroundColor '#000000'",
+    "cap:sync": "npx cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.2",
