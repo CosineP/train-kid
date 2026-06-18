@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="icon-tiny.png" sizes="256x256" />
+    <title>Privacy Policy — Train Kid</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #000;
+        --fg: #e9e9e9;
+        --muted: #aaa;
+        --accent: #e9aaea;
+        --border: #333;
+      }
+      body {
+        font-family: system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+        line-height: 1.6;
+        max-width: 42rem;
+        margin: 0 auto;
+        padding: 1.5rem;
+      }
+      a { color: var(--accent); }
+      h1, h2, h3 { line-height: 1.25; }
+      h1 { font-size: 1.75rem; }
+      h2 { font-size: 1.25rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem; }
+      h3 { font-size: 1.05rem; margin-top: 1.5rem; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 1rem 0; }
+      th, td { border: 1px solid var(--border); padding: 0.5rem; text-align: left; vertical-align: top; }
+      th { background: #111; }
+      p, ul { margin: 0.75rem 0; }
+      ul { padding-left: 1.25rem; }
+      .meta { color: var(--muted); font-size: 0.9rem; }
+      nav { margin-bottom: 2rem; font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <nav><a href="/">← Train Kid</a></nav>
+
+    <h1>Train Kid Privacy Policy</h1>
+    <p class="meta"><strong>Last updated:</strong> June 10, 2026<br />
+    <strong>Effective date:</strong> June 10, 2026</p>
+
+    <h2>Who we are</h2>
+    <p>Train Kid (“<strong>we</strong>,” “<strong>us</strong>,” or “<strong>our</strong>”) is a transit trip-planning app for the MBTA (Boston-area public transit), operated at <a href="https://trainkid.boston">https://trainkid.boston</a>.</p>
+    <p>The Android app (<code>boston.trainkid.wv</code>) is a wrapper around the same web app hosted at that address.</p>
+    <p><strong>Data controller / contact for privacy questions:</strong></p>
+    <p>
+      Email: dev@trainkid.boston<br />
+    </p>
+    <p>If you have questions about this policy or want to exercise your privacy rights, contact us at the email above.</p>
+
+    <h2>Summary</h2>
+    <p>Train Kid needs your location to plan trips and show nearby transit. When you plan a route, we send origin/destination coordinates to our routing server only to compute that request; we do not keep those coordinates in a user profile after the request is handled.</p>
+    <p>We collect limited analytics (what routes get planned, tied to a random install ID) and delete that analytics data after <strong>90 days</strong>. We do <strong>not</strong> sell your data or use it for advertising.</p>
+
+    <h2>Information we collect</h2>
+
+    <h3>1. Precise location (with your permission)</h3>
+    <p>If you grant location permission, the app collects <strong>precise GPS coordinates</strong> using high-accuracy device location.</p>
+    <p><strong>How we collect it</strong></p>
+    <ul>
+      <li>Once when the app opens</li>
+      <li>Again about every 60 seconds while the app is in use, but only when your position has changed meaningfully (~50 m)</li>
+    </ul>
+    <p><strong>How we use it</strong></p>
+    <ul>
+      <li>To offer “Current location” as a trip origin</li>
+      <li>To find nearby MBTA stops and show arrival predictions for routes near you</li>
+      <li>To send origin/destination coordinates to our first-party routing service when you plan a trip</li>
+    </ul>
+    <p><strong>Where it goes</strong></p>
+    <table>
+      <thead>
+        <tr><th>Recipient</th><th>What is sent</th><th>Retained?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Our server</strong> (<code>trainkid.boston</code> / OpenTripPlanner)</td>
+          <td>Origin and destination coordinates for the specific trip you request</td>
+          <td><strong>No</strong> — used only to answer that routing request (ephemeral processing)</td>
+        </tr>
+        <tr>
+          <td><strong>MBTA</strong> (third party)</td>
+          <td>Coordinates when looking up nearby stops and live predictions</td>
+          <td>Governed by <a href="https://www.mbta.com/privacy-policy">MBTA’s policies</a></td>
+        </tr>
+        <tr>
+          <td><strong>Our analytics</strong> (see below)</td>
+          <td>Origin/destination name and coordinates when you tap “See Trips”</td>
+          <td><strong>Yes</strong>, up to 90 days</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Location is <strong>optional</strong> in the sense that you can type addresses instead of using “Current location,” but trip planning requires some origin and destination (which may be coordinates after geocoding).</p>
+
+    <h3>2. Search queries and addresses (geocoding)</h3>
+    <p>When you search for a place by name or address, the app sends your search text to <strong>Nominatim</strong> (OpenStreetMap’s geocoding service at <code>nominatim.openstreetmap.org</code>) to convert it to coordinates.</p>
+    <p>We send a <code>User-Agent</code> header identifying the app as “Train Kid.” Nominatim’s use of that data is governed by the <a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap Foundation privacy policy</a> and <a href="https://operations.osmfoundation.org/policies/nominatim/">Nominatim usage policy</a>.</p>
+
+    <h3>3. Trip-planning analytics</h3>
+    <p>Each time you plan a route (when both origin and destination are set), the app sends an analytics event to our server at <code>https://trainkid.boston/telemetry</code> containing:</p>
+    <ul>
+      <li>Event type (<code>plan</code>)</li>
+      <li>Origin and destination (<strong>name and precise latitude/longitude</strong>)</li>
+      <li>A random <strong>install identifier</strong> (<code>token</code>)</li>
+      <li><strong>First-use timestamp</strong> (when you first opened the app on this device)</li>
+      <li><strong>App version</strong></li>
+    </ul>
+    <p><strong>Purpose:</strong> To understand how the app is used (e.g. which kinds of trips are planned) and to help with support.</p>
+    <p><strong>Retention:</strong> We delete analytics records older than <strong>90 days</strong>.</p>
+    <p><strong>We do not sell</strong> analytics data or use it for advertising.</p>
+
+    <h3>4. Install identifier and first-use timestamp</h3>
+    <p>On first launch, the app generates:</p>
+    <ul>
+      <li>A random <strong>UUID</strong> stored on your device as an install identifier (<code>token</code>)</li>
+      <li>A <strong>timestamp</strong> of first use (<code>first-use</code>)</li>
+    </ul>
+    <p>These are stored in your browser/app <strong>local storage</strong> and are sent with analytics and optional feedback. They are <strong>not</strong> tied to your name, email, or a login account unless you voluntarily include identifying information in feedback.</p>
+
+    <h3>5. Voluntary feedback</h3>
+    <p>If you submit feedback through the in-app form, we collect:</p>
+    <ul>
+      <li>The text you write</li>
+      <li>App version</li>
+      <li>Install identifier and first-use timestamp</li>
+    </ul>
+    <p>Feedback is stored on our servers so we can read and respond to it. We keep feedback until it is no longer needed for support or product improvement, or until you ask us to delete it (see <strong>Your choices and rights</strong>).</p>
+
+    <h3>6. Data stored only on your device</h3>
+    <p>The following stays on your device and is <strong>not</strong> sent to our servers except as part of trip planning, analytics, or feedback as described above:</p>
+    <table>
+      <thead>
+        <tr><th>Data</th><th>Purpose</th><th>Retention on device</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Saved locations</strong> (<code>locations-v1</code>)</td>
+          <td>Quick re-selection of places you’ve used</td>
+          <td>Until you clear app/site data or uninstall</td>
+        </tr>
+        <tr>
+          <td><strong>Route plan cache</strong> (<code>plan-cache-v1</code>)</td>
+          <td>Faster display of recent trip plans</td>
+          <td>Entries older than ~30 days are removed automatically</td>
+        </tr>
+        <tr>
+          <td><strong>Install ID and first-use time</strong></td>
+          <td>Analytics and feedback correlation</td>
+          <td>Until you clear app/site data or uninstall</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>On Android, <strong>app backup may be enabled</strong>, which can include local storage in device backups managed by Google. See your device backup settings for details.</p>
+
+    <h3>7. Technical data from network requests</h3>
+    <p>When your device contacts our servers, standard web server logs may temporarily record technical information such as:</p>
+    <ul>
+      <li>IP address</li>
+      <li>Request time and path</li>
+      <li>Browser/app user agent</li>
+    </ul>
+    <p>We use this only for security, debugging, and operating the service. We do not use server logs for advertising.</p>
+
+    <h3>8. What we do <strong>not</strong> collect</h3>
+    <ul>
+      <li>No account registration or login</li>
+      <li>No payment information</li>
+      <li>No contacts, photos, microphone, or camera</li>
+      <li>No third-party advertising or analytics SDKs (e.g. Google Analytics, Firebase Analytics)</li>
+      <li>No sale of personal data</li>
+    </ul>
+
+    <h2>How we use information</h2>
+    <p>We use the information above to:</p>
+    <ul>
+      <li>Plan and display transit trips and uncertainty estimates</li>
+      <li>Show nearby MBTA routes and predictions</li>
+      <li>Improve and debug the app through aggregated analytics</li>
+      <li>Respond to feedback you send us</li>
+      <li>Operate and secure our infrastructure</li>
+    </ul>
+    <p><strong>Legal bases (where applicable, e.g. GDPR):</strong></p>
+    <ul>
+      <li><strong>Performance of the service</strong> — routing and transit information you request</li>
+      <li><strong>Your consent</strong> — device location permission (you can deny or revoke in system settings)</li>
+      <li><strong>Legitimate interests</strong> — limited analytics, security logging, and support, balanced against your privacy (short retention, no sale, pseudonymous install ID)</li>
+    </ul>
+
+    <h2>How we share information</h2>
+    <p>We share data only as needed to run the app:</p>
+    <table>
+      <thead>
+        <tr><th>Third party</th><th>Data shared</th><th>Purpose</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>MBTA</strong> (<code>api-v3.mbta.com</code>)</td>
+          <td>Coordinates (nearby stops), stop/route IDs, schedules and predictions</td>
+          <td>Live transit data</td>
+        </tr>
+        <tr>
+          <td><strong>OpenStreetMap Nominatim</strong></td>
+          <td>Address/search text</td>
+          <td>Geocoding</td>
+        </tr>
+        <tr>
+          <td><strong>Our hosting providers</strong></td>
+          <td>Data processed on <code>trainkid.boston</code></td>
+          <td>Hosting and operation</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>We do <strong>not</strong> sell or rent your personal information. We may disclose information if required by law or to protect rights, safety, or security.</p>
+
+    <h2>Data retention</h2>
+    <table>
+      <thead>
+        <tr><th>Data type</th><th>Retention</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Trip-planning analytics</td><td><strong>90 days</strong>, then deleted</td></tr>
+        <tr><td>Routing coordinates (OTP)</td><td><strong>Not stored</strong> after the request is processed</td></tr>
+        <tr><td>Feedback</td><td>Until no longer needed, or upon your deletion request</td></tr>
+        <tr><td>Server logs</td><td>Short operational retention (typically up to 90 days)</td></tr>
+        <tr><td>On-device saved locations &amp; cache</td><td>Until you clear data or uninstall</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Security</h2>
+    <p>Data sent between the app and our servers is encrypted in transit using <strong>HTTPS (TLS)</strong>.</p>
+    <p>No method of transmission or storage is 100% secure. We take reasonable measures to protect your information but cannot guarantee absolute security.</p>
+
+    <h2 id="deletion">Your choices and rights</h2>
+
+    <h3>Location</h3>
+    <p>You can deny or revoke location permission in your device settings. Without location, you can still plan trips by typing places, but “Current location” and nearby-route features will not work fully.</p>
+
+    <h3>Local data</h3>
+    <p>You can clear saved locations, cached plans, and your install ID by clearing the app’s storage (Android: Settings → Apps → Train Kid → Storage → Clear data) or clearing site data in your browser for the PWA.</p>
+
+    <h3>Analytics and feedback deletion</h3>
+    <p>Because we do not operate user accounts, deletion is by <strong>install identifier</strong> or other details you provide.</p>
+    <p><strong>To request deletion of analytics and/or feedback associated with your install</strong>, use the in-app feedback form with the text "Please delete my data." You can also email us at dev@trainkid.boston for assistance.</p>
+    <p>We will delete matching server-side analytics (within any remaining 90-day window) and feedback within a reasonable time (typically within 30 days).</p>
+    <p>Residents of certain regions (e.g. <strong>EEA/UK</strong>, <strong>California</strong>) may have additional rights to access, correct, delete, or restrict processing of personal data. Contact us to exercise those rights.</p>
+
+    <h2>Children’s privacy</h2>
+    <p>Train Kid is not directed at children under 13 (or the applicable age in your jurisdiction). We do not knowingly collect personal information from children. If you believe a child has provided us personal information, contact us and we will delete it.</p>
+
+    <h2>International users</h2>
+    <p>Train Kid is operated from the <strong>United States</strong>. If you use the app from outside the U.S., your information may be processed in the U.S. and in jurisdictions where our service providers operate.</p>
+
+    <h2>Changes to this policy</h2>
+    <p>We may update this policy from time to time. We will post the revised policy at <a href="https://trainkid.boston/privacy.html">https://trainkid.boston/privacy.html</a> and update the “Last updated” date. Continued use after changes means you accept the updated policy.</p>
+
+    <h2>Contact</h2>
+    <p>
+      Email: dev@trainkid.boston<br />
+    </p>
+  </body>
+</html>

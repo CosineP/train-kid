@@ -12,18 +12,21 @@
     <title>Train Kid</title>
   </head>
   <body>
-    <main id="root">
+    <main id="root" style="text-align: justify">
       <h1>Train Kid</h1>
-      <button id="open">Open Train Kid!</button>
-      <p>Stop being late on the T. Get around faster and know if you might be late ahead of time.</p>
+      <button id="open" style="width: 100%; position: sticky; left: 0">Open Train Kid!</button>
+      <hr />
+      <p>How would it feel to get around Boston if your transit app knew about missed connections, ghost buses, and rush hour crowding?</p>
       <h2>What is Train Kid?</h2>
-      <p>Train Kid is a transit planning app like Google Maps or the Transit app. But Train Kid knows about missed connections, ghost buses, slow Green Line trolleys, bunching, and rush hour crowding. Based on real data collected from the MBTA's comings and goings, Train Kid is built to plan ahead for when things go wrong.</p>
-      <p>Unlike other apps which give you an estimated arrival time which is usually wrong, Train Kid shows you a range of possible arrival times based on data. Instead of building in 10 minutes of arbitrary time, or worse, no time at all, Train Kid lets you know exactly when to leave in order to guarantee you arrive on time - even when the MBTA does what the MBTA does.</p>
+      <p>Train Kid is a transit planning app like Google Maps or the Transit app. But Train Kid knows about slow Green Line trolleys and why 3 buses arrive in a row. Based on real data collected from thousands of real MBTA trips, Train Kid keeps working when transit hits the exceptions that form the rule.</p>
+      <p>Most other apps give you an exact estimated arrival time, which is usually wrong by at least a few minutes. Train Kid shows you a range of possible arrival times based on data. Instead of building in 10 minutes of arbitrary time, or worse, no time at all, Train Kid lets you know exactly when to leave in order to guarantee you arrive on time.</p>
+      <p>Train Kid works by pretending to take your trip 50 times in a real-world, data-based simulation of the MBTA. Then it tells you about what it learned in an understandable way.</p>
       <h2>Acknowledgements</h2>
       <p>Inspired by the excellent
       <a href="https://dl.acm.org/doi/10.1145/2858036.2858558">When(ish) is My Bus?</a>
       by Kay, Kola, Hullman, and Munson - thanks to Professor
       Michelle Borkin for showing me the paper.</p>
+      <p><a href="/privacy.html">Privacy Policy</a></p>
     </main>
     <script type="module" src="/src/main.tsx"></script>
   </body>
