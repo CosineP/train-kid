@@ -4,7 +4,7 @@ import Directions from "./Directions";
 import { SolvedTrip } from "../../model";
 import { Exp } from "../../model/trips/syntax";
 import { describe } from "../../model/analysis";
-import { CSSProperties, useEffect, useRef, useState } from "react";
+import { CSSProperties, useEffect, useRef, useState, type MutableRefObject } from "react";
 
 type DepartureData = {
   name: string;
@@ -17,10 +17,11 @@ type ItineraryProps = {
   itinerary: DepartureData | SolvedTrip;
   knownArrival: boolean;
   baseAt: Date;
+  plotCenteredRef: MutableRefObject<boolean>;
   dominated?: boolean;
 };
 
-const Itinerary = ({ itinerary, knownArrival, baseAt, dominated }: ItineraryProps) => {
+const Itinerary = ({ itinerary, knownArrival, baseAt, plotCenteredRef, dominated }: ItineraryProps) => {
   const [open, setOpen] = useState<"plot" | "directions" | null>(null);
   const plotEverOpened = useRef(false);
   const animatePlot = open === "plot" && !plotEverOpened.current;
@@ -61,7 +62,13 @@ const Itinerary = ({ itinerary, knownArrival, baseAt, dominated }: ItineraryProp
       knownArrival ? (
         <Departure itinerary={itinerary as DepartureData} dimmed={dominated} />
       ) : (
-        <Arrival itinerary={itinerary as SolvedTrip} baseAt={baseAt} animate={animatePlot} dimmed={dominated} />
+        <Arrival
+          itinerary={itinerary as SolvedTrip}
+          baseAt={baseAt}
+          plotCenteredRef={plotCenteredRef}
+          animate={animatePlot}
+          dimmed={dominated}
+        />
       )
     )}
     {open === "directions" && <Directions trip={itinerary.trip} />}

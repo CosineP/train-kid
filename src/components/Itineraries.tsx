@@ -35,6 +35,11 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
   const [displayOrder, setDisplayOrder] = useState<string[] | null>(null);
   const [showSlower, setShowSlower] = useState(false);
   const prevAtOffset = useRef(atOffset);
+  const plotCenteredRef = useRef(false);
+
+  useEffect(() => {
+    plotCenteredRef.current = false;
+  }, [from.lat, from.lon, to.lat, to.lon]);
 
   useEffect(() => {
     if (prevAtOffset.current !== atOffset) {
@@ -211,6 +216,7 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
             itinerary={d as any}
             knownArrival={!!arrivalTime}
             baseAt={baseAt}
+            plotCenteredRef={plotCenteredRef}
             dominated={d.dominated}
           />
         );

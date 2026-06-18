@@ -1,4 +1,4 @@
-import React, { useId, useMemo } from 'react';
+import React, { useId, useMemo, type Ref } from 'react';
 import { msRoundedToMin } from '../../model/util';
 import TimeAxis, { CELL_SIZE, MARGIN } from './TimeAxis';
 import {
@@ -24,6 +24,7 @@ interface QuantileDotPlotProps {
   visibleDotCount?: number;
   /** Explicit slot keys to show, bottom-up within each bucket (overrides animate/count). */
   orderedVisibleKeys?: string[];
+  svgRef?: Ref<SVGSVGElement>;
 }
 
 const MINUTE_MS = 60000;
@@ -37,6 +38,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = ({
   seed,
   visibleDotCount,
   orderedVisibleKeys,
+  svgRef,
 }) => {
   const height = CELL_SIZE * scale;
   const width = CELL_SIZE * buckets.length;
@@ -77,6 +79,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = ({
 
   return (
     <svg
+      ref={svgRef}
       width={width + MARGIN.left}
       height={height + MARGIN.top + MARGIN.bottom}
       style={{ background: 'transparent' }}

@@ -6,6 +6,19 @@ export type MinuteBuckets = { firstMinute: Date, buckets: number[] };
 
 const MINUTE_MS = 60000;
 
+/** Index of the bucket with the most samples (first wins on ties). */
+export function peakBucketIndex(buckets: number[]): number {
+  let max = 0;
+  let maxIdx = 0;
+  for (let i = 0; i < buckets.length; i++) {
+    if (buckets[i] > max) {
+      max = buckets[i];
+      maxIdx = i;
+    }
+  }
+  return maxIdx;
+}
+
 export function bucketTimesByMinute(startTime: Date, endTime: Date, times: Date[]): MinuteBuckets {
   // Work in milliseconds to avoid Date allocations while counting.
   const startMs = msRoundedToMin(startTime);

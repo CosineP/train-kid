@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MutableRefObject } from "react";
 import ArrivalPlots from "./ArrivalPlots";
 import { sortedByArrival } from "../../model/analysis";
 import { SolvedTrip } from "../../model";
 
-const Arrival = ({ itinerary, baseAt, animate = false, dimmed = false }: {
+const Arrival = ({ itinerary, baseAt, plotCenteredRef, animate = false, dimmed = false }: {
   itinerary: SolvedTrip;
   baseAt: Date;
+  plotCenteredRef: MutableRefObject<boolean>;
   animate?: boolean;
   dimmed?: boolean;
 }) => {
@@ -17,7 +18,15 @@ const Arrival = ({ itinerary, baseAt, animate = false, dimmed = false }: {
     setSorted(sortedTrips);
   }, [itinerary]);
 
-  return <ArrivalPlots trips={sorted} startAt={baseAt} animate={animate} dimmed={dimmed} />;
+  return (
+    <ArrivalPlots
+      trips={sorted}
+      startAt={baseAt}
+      plotCenteredRef={plotCenteredRef}
+      animate={animate}
+      dimmed={dimmed}
+    />
+  );
 };
 
 export default Arrival;
