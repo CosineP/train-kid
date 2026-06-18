@@ -6,6 +6,7 @@ public/data/
 NOTES.md
 # "Security" - my MBTA key is leaked on the frontend anyway
 .env
+public/gtfs-last-modified.txt
 
 # This stupid Capacitor thing that I hate but FINE
 android/
