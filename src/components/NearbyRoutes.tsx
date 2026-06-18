@@ -12,7 +12,7 @@ import {
 import { arrivalTimes } from '../../model/arrival-model';
 import { fromMins } from '../../model/util';
 import { bucketTimesByMinute, MinuteBuckets } from '../viz/arrival-plots';
-import QDP from '../viz/QDP';
+import QdpPlot from '../viz/QdpPlot';
 import Expandable from './Expandable';
 
 type PredictionData = {
@@ -118,7 +118,7 @@ const NearbyRoutes: React.FC<{ here: Geolocation | null }> = ({ here }) => {
             </h2>
             <div style={{marginLeft: "1em"}}>
               {buckets && height ? (
-                <QDP
+                <QdpPlot
                   scale={height}
                   firstMinute={buckets.firstMinute}
                   buckets={buckets.buckets}

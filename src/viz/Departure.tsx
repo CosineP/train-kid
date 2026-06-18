@@ -27,12 +27,16 @@ function refineSamples(data: DepartureData[]): DepartureData[] {
   });
 }
 
-const Departure = ({ itinerary }: { itinerary: DepartureData }) => {
+const Departure = ({ itinerary, dimmed = false }: { itinerary: DepartureData; dimmed?: boolean }) => {
   // refineSamples expects an array, so we pass a singleton
   const refined = refineSamples([itinerary]);
   const { name, samples } = refined[0];
 
-  return <DeparturePlot name={name} probs={samples} />;
+  return (
+    <div style={dimmed ? { opacity: 0.8 } : undefined}>
+      <DeparturePlot name={name} probs={samples} />
+    </div>
+  );
 };
 
 export default Departure;

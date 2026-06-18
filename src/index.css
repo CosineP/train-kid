@@ -146,3 +146,110 @@ input[type="text"], input[type="email"] {
 input:hover, input:focus {
   background-color: #29021e;
 }
+
+.qdp-help-btn {
+  position: absolute;
+  right: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.7;
+  background-color: #1a0113;
+  color: var(--primary);
+  box-shadow: 0 0 0 1px rgba(245, 255, 255, 0.25);
+  z-index: 50;
+  margin-top: 0.5rem;
+  margin-right: -0.5rem;
+}
+
+.qdp-help-btn--flash {
+  opacity: 1;
+  animation: qdp-help-flash 0.8s ease-in-out infinite;
+}
+
+@keyframes qdp-help-flash {
+  0%, 100% { background-color: #5c0645; color: var(--primary); }
+  50% { background-color: #ff69b4; color: black; }
+}
+
+.qdp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+
+.qdp-modal {
+  position: relative;
+  background: black;
+  border: 1px solid var(--primary);
+  width: min(28rem, 100%);
+  display: flex;
+  flex-direction: column;
+  padding: 0.65rem;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.qdp-modal-close {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.35rem;
+  line-height: 1;
+  background-color: #5c0645;
+  color: var(--primary);
+  z-index: 1;
+}
+
+.qdp-modal-close:active {
+  background-color: #a3197e;
+}
+
+.qdp-modal-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.qdp-modal-plot {
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.qdp-modal-text {
+  margin: 0.75rem 0 0;
+  font-size: 1.05em;
+  line-height: 1.45;
+  height: 9em;
+}
+
+.qdp-modal-nav {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.65rem;
+}
+
+.qdp-modal-step {
+  opacity: 0.6;
+  font-size: 0.9em;
+}

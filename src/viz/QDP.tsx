@@ -7,6 +7,7 @@ import {
   DOT_REVEAL_DURATION_MS,
   slotPosition,
   subsetQuantSlots,
+  visibleFromOrderedKeys,
 } from './qdp-dots';
 import { useDotReveal } from './useDotReveal';
 
@@ -21,6 +22,8 @@ interface QuantileDotPlotProps {
   seed?: string | number;
   /** Show only the first N quant slots (stable prefix of the full set). */
   visibleDotCount?: number;
+  /** Explicit slot keys to show, bottom-up within each bucket (overrides animate/count). */
+  orderedVisibleKeys?: string[];
 }
 
 const MINUTE_MS = 60000;
@@ -33,6 +36,7 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = ({
   animate = false,
   seed,
   visibleDotCount,
+  orderedVisibleKeys,
 }) => {
   const height = CELL_SIZE * scale;
   const width = CELL_SIZE * buckets.length;
@@ -44,11 +48,23 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = ({
     [allSlots, visibleDotCount],
   );
   const slotByKey = useMemo(
-    () => new Map(slots.map(s => [s.key, s])),
-    [slots],
+    () => new Map(allSlots.map(s => [s.key, s])),
+    [allSlots],
   );
   const revealSeed = seed ?? defaultQdpSeed(buckets);
-  const visible = useDotReveal(slots, animate, revealSeed, DOT_REVEAL_DURATION_MS);
+  const animatedVisible = useDotReveal(
+    slots,
+    animate && !orderedVisibleKeys,
+    revealSeed,
+    DOT_REVEAL_DURATION_MS,
+  );
+  const staticVisible = useMemo(
+    () => orderedVisibleKeys
+      ? visibleFromOrderedKeys(allSlots, orderedVisibleKeys)
+      : null,
+    [allSlots, orderedVisibleKeys],
+  );
+  const visible = staticVisible ?? animatedVisible;
 
   const leaveByX = (() => {
     if (!leaveBy) return null;

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { QdpQuantSlot, seededShuffle } from './qdp-dots';
+import { QdpQuantSlot, seededShuffle, VisibleDots } from './qdp-dots';
 
-/** key → stack row from the bottom (0 = lowest dot in the column). */
-export type VisibleDots = Map<string, number>;
+export type { VisibleDots };
 
 function allVisible(slots: QdpQuantSlot[]): VisibleDots {
   return new Map(slots.map(s => [s.key, s.slotInBucket]));
