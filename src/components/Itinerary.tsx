@@ -4,7 +4,7 @@ import Directions from "./Directions";
 import { SolvedTrip } from "../../model";
 import { Exp } from "../../model/trips/syntax";
 import { describe } from "../../model/analysis";
-import { CSSProperties, ReactNode, useState } from "react";
+import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 
 type DepartureData = {
   name: string;
@@ -22,6 +22,12 @@ type ItineraryProps = {
 
 const Itinerary = ({ itinerary, knownArrival, baseAt, dominated }: ItineraryProps) => {
   const [open, setOpen] = useState<"plot" | "directions" | null>(null);
+  const plotEverOpened = useRef(false);
+  const animatePlot = open === "plot" && !plotEverOpened.current;
+
+  useEffect(() => {
+    if (open === "plot") plotEverOpened.current = true;
+  }, [open]);
   const dim: CSSProperties | undefined = dominated ? { opacity: 0.8 } : undefined;
   const dimWrap = (content: ReactNode) =>
     <div style={dim}>{content}</div>;
@@ -40,20 +46,24 @@ const Itinerary = ({ itinerary, knownArrival, baseAt, dominated }: ItineraryProp
       {itinerary.name}
       {dominated && " 🐢"}
     </h2>
-    {!knownArrival && <p className="glowing set-in" style={dim}>{describe(itinerary as SolvedTrip)}</p>}
+    {!knownArrival && <p className="glowing set-in summary" style={dim}>{describe(itinerary as SolvedTrip)}</p>}
     <div className="set-in" style={dim}>
-      <button type="button" onClick={() => setOpen(open === "plot" ? null : "plot")} style={{ backgroundColor: open === "plot" ? '#a3197e' : undefined, margin: '0.2em', padding: '0.4em 1em' }}>
-        Plot
+      <span style={{ padding: "0 0.6em" }}></span>
+      <button type="button" onClick={() => setOpen(open === "plot" ? null : "plot")} className="expandable short">
+        {open === "plot" ? '▾ ' : '▸ '}
+        <span style={{ textDecoration: "underline" }}>Plot</span>
       </button>
-      <button type="button" onClick={() => setOpen(open === "directions" ? null : "directions")} style={{ backgroundColor: open === "directions" ? '#a3197e' : undefined, margin: '0.2em', padding: '0.4em 1em' }}>
-        Directions
+      <span style={{ padding: "0 0.5em" }}>|</span>
+      <button type="button" onClick={() => setOpen(open === "directions" ? null : "directions")} className="expandable short">
+        {open === "directions" ? '▾ ' : '▸ '}
+        <span style={{ textDecoration: "underline" }}>Directions</span>
       </button>
     </div>
     {open === "plot" && dimWrap(
       knownArrival ? (
         <Departure itinerary={itinerary as DepartureData} />
       ) : (
-        <Arrival itinerary={itinerary as SolvedTrip} baseAt={baseAt} />
+        <Arrival itinerary={itinerary as SolvedTrip} baseAt={baseAt} animate={animatePlot} />
       )
     )}
     {open === "directions" && <Directions trip={itinerary.trip} />}

@@ -15,9 +15,9 @@ const DeparturePlot: React.FC<DeparturePlotProps> = memo(
   ({ name, probs, height = 250 }) => {
     const ref = useRef<SVGSVGElement>(null);
     const cellSize = CELL_SIZE;
-    const titleSpace = 16;
+    const titleSpace = 0;
     const baseTop = 5;
-    const extraTop = 10;
+    const extraTop = 0;
     const extraHeight = 0;
     const margin = { top: baseTop + titleSpace + extraTop, right: 5, bottom: 45, left: 50 };
     const plotWidth = cellSize * Math.max(1, probs.length);
@@ -192,20 +192,8 @@ const DeparturePlot: React.FC<DeparturePlotProps> = memo(
         .attr('r', 3)
         .attr('fill', 'pink');
 
-      const title = svg
-        .append('text')
-        .attr('x', margin.left)
-        .attr('y', titleY)
-        .attr('text-anchor', 'start')
-        .style('font-size', '1.5em')
-        .style('font-weight', 'bold')
-        .style('font-family', 'inherit')
-        .attr('fill', getPrimaryColor())
-        .text(name);
-      const titleBox = title.node()?.getBBox();
-      const neededWidth = titleBox ? titleBox.x + titleBox.width + 5 : totalWidth;
       svg
-        .attr('width', Math.max(totalWidth, neededWidth))
+        .attr('width', totalWidth)
         .attr('height', svgHeight)
         .attr('filter', 'url(#glow)');
     }, [name, probs, height, svgHeight]);

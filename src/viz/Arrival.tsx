@@ -3,7 +3,11 @@ import ArrivalPlots from "./ArrivalPlots";
 import { sortedByArrival } from "../../model/analysis";
 import { SolvedTrip } from "../../model";
 
-const Arrival = ({ itinerary, baseAt }: { itinerary: SolvedTrip; baseAt: Date }) => {
+const Arrival = ({ itinerary, baseAt, animate = false }: {
+  itinerary: SolvedTrip;
+  baseAt: Date;
+  animate?: boolean;
+}) => {
   const [sorted, setSorted] = useState<SolvedTrip[]>([]);
 
   useEffect(() => {
@@ -12,7 +16,7 @@ const Arrival = ({ itinerary, baseAt }: { itinerary: SolvedTrip; baseAt: Date })
     setSorted(sortedTrips);
   }, [itinerary]);
 
-  return <ArrivalPlots trips={sorted} startAt={baseAt} />;
+  return <ArrivalPlots trips={sorted} startAt={baseAt} animate={animate} />;
 };
 
 export default Arrival;

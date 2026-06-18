@@ -30,6 +30,7 @@ a:active {
   overscroll-behavior: none;
   width: 100vw;
   height: 100vh;
+  max-width: 30rem;
 }
 
 h1, h2, .set-in, p {
@@ -37,6 +38,15 @@ h1, h2, .set-in, p {
   margin-right: 20px;
   position: sticky;
   left: 20px;
+}
+
+.summary {
+  font-size: 1.2em;
+  font-weight: 400;
+}
+.short, .expandable.short {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .settings {
@@ -99,6 +109,8 @@ button {
   padding: 0.4em 0;
   margin: 0;
   font-size: 1.1em;
+}
+.expandable, button:active.expandable {
   background-color: transparent;
 }
 a.button {
@@ -128,7 +140,7 @@ button, .button {
 button:active, .button:active {
   background-color: #a3197e;
 }
-input[type="text"] {
+input[type="text"], input[type="email"] {
   background-color: #1a0113;
 }
 input:hover, input:focus {

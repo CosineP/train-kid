@@ -1,28 +1,54 @@
-import React, { useId } from 'react';
+import React, { useId, useMemo } from 'react';
 import { msRoundedToMin } from '../../model/util';
 import TimeAxis, { CELL_SIZE, MARGIN } from './TimeAxis';
+import {
+  buildQuantSlots,
+  defaultQdpSeed,
+  DOT_REVEAL_DURATION_MS,
+  slotPosition,
+  subsetQuantSlots,
+} from './qdp-dots';
+import { useDotReveal } from './useDotReveal';
 
 interface QuantileDotPlotProps {
   firstMinute: Date;
   buckets: number[];
   scale: number;
   leaveBy: Date | null;
+  /** Play the one-by-one reveal when true (typically only on first open). */
+  animate?: boolean;
+  /** Shared seed for deterministic reveal order across dot counts. */
+  seed?: string | number;
+  /** Show only the first N quant slots (stable prefix of the full set). */
+  visibleDotCount?: number;
 }
 
 const MINUTE_MS = 60000;
 
-const QuantileDotPlot: React.FC<QuantileDotPlotProps> = ({ firstMinute, buckets, scale, leaveBy }) => {
+const QuantileDotPlot: React.FC<QuantileDotPlotProps> = ({
+  firstMinute,
+  buckets,
+  scale,
+  leaveBy,
+  animate = false,
+  seed,
+  visibleDotCount,
+}) => {
   const height = CELL_SIZE * scale;
   const width = CELL_SIZE * buckets.length;
   const filterId = useId();
 
-  const dots = buckets.flatMap((count, i) =>
-    Array.from({ length: count }, (_, j) => ({
-      key: `${i}-${j}`,
-      cx: i * CELL_SIZE + CELL_SIZE / 2 + MARGIN.left,
-      cy: (scale - 1 - j) * CELL_SIZE + CELL_SIZE / 2 + MARGIN.top,
-    }))
+  const allSlots = useMemo(() => buildQuantSlots(buckets), [buckets]);
+  const slots = useMemo(
+    () => subsetQuantSlots(allSlots, visibleDotCount),
+    [allSlots, visibleDotCount],
   );
+  const slotByKey = useMemo(
+    () => new Map(slots.map(s => [s.key, s])),
+    [slots],
+  );
+  const revealSeed = seed ?? defaultQdpSeed(buckets);
+  const visible = useDotReveal(slots, animate, revealSeed, DOT_REVEAL_DURATION_MS);
 
   const leaveByX = (() => {
     if (!leaveBy) return null;
@@ -59,9 +85,20 @@ const QuantileDotPlot: React.FC<QuantileDotPlotProps> = ({ firstMinute, buckets,
       )}
 
       <g>
-        {dots.map(({ key, cx, cy }) => (
-          <circle key={key} cx={cx} cy={cy} r={CELL_SIZE * 0.45} fill="pink" />
-        ))}
+        {[...visible.entries()].map(([key, displayStackIndex]) => {
+          const slot = slotByKey.get(key);
+          if (!slot) return null;
+          const { cx, cy } = slotPosition(slot.bucketIndex, displayStackIndex, scale);
+          return (
+            <circle
+              key={key}
+              cx={cx}
+              cy={cy}
+              r={CELL_SIZE * 0.45}
+              fill="pink"
+            />
+          );
+        })}
       </g>
 
       {leaveByX !== null && (
