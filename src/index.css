@@ -147,9 +147,17 @@ input:hover, input:focus {
   background-color: #29021e;
 }
 
+/* Sticky anchor: zero height so the plot sits flush; button overlays above SVG. */
+.qdp-help-anchor {
+  z-index: 51;
+  height: 0;
+  pointer-events: none;
+}
+
 .qdp-help-btn {
   position: absolute;
   right: 0;
+  pointer-events: auto;
   width: 2.25rem;
   height: 2.25rem;
   padding: 0;

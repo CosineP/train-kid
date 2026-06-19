@@ -19,7 +19,7 @@ const QdpHelpButton = ({ onClick }: QdpHelpButtonProps) => {
   }, []);
 
   return (
-    <div className="set-in">
+    <div className="set-in qdp-help-anchor">
       <button
         type="button"
         className={`qdp-help-btn${flash ? ' qdp-help-btn--flash' : ''}`}
