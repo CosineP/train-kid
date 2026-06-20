@@ -3,10 +3,11 @@ import ArrivalPlots from "./ArrivalPlots";
 import { sortedByArrival } from "../../model/analysis";
 import { SolvedTrip } from "../../model";
 
-const Arrival = ({ itinerary, baseAt, plotCenteredRef, animate = false, dimmed = false }: {
+const Arrival = ({ itinerary, baseAt, plotCenteredRef, plotScrollLeftRef, animate = false, dimmed = false }: {
   itinerary: SolvedTrip;
   baseAt: Date;
   plotCenteredRef: MutableRefObject<boolean>;
+  plotScrollLeftRef: MutableRefObject<number>;
   animate?: boolean;
   dimmed?: boolean;
 }) => {
@@ -23,6 +24,7 @@ const Arrival = ({ itinerary, baseAt, plotCenteredRef, animate = false, dimmed =
       trips={sorted}
       startAt={baseAt}
       plotCenteredRef={plotCenteredRef}
+      plotScrollLeftRef={plotScrollLeftRef}
       animate={animate}
       dimmed={dimmed}
     />

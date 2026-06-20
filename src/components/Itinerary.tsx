@@ -4,7 +4,7 @@ import Directions from "./Directions";
 import { SolvedTrip } from "../../model";
 import { Exp } from "../../model/trips/syntax";
 import { describe } from "../../model/analysis";
-import { CSSProperties, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { CSSProperties, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 
 type DepartureData = {
   name: string;
@@ -18,10 +18,11 @@ type ItineraryProps = {
   knownArrival: boolean;
   baseAt: Date;
   plotCenteredRef: MutableRefObject<boolean>;
+  plotScrollLeftRef: MutableRefObject<number>;
   dominated?: boolean;
 };
 
-const Itinerary = ({ itinerary, knownArrival, baseAt, plotCenteredRef, dominated }: ItineraryProps) => {
+const Itinerary = ({ itinerary, knownArrival, baseAt, plotCenteredRef, plotScrollLeftRef, dominated }: ItineraryProps) => {
   const [open, setOpen] = useState<"plot" | "directions" | null>(null);
   const plotEverOpened = useRef(false);
   const animatePlot = open === "plot" && !plotEverOpened.current;
@@ -29,6 +30,14 @@ const Itinerary = ({ itinerary, knownArrival, baseAt, plotCenteredRef, dominated
   useEffect(() => {
     if (open === "plot") plotEverOpened.current = true;
   }, [open]);
+
+  useLayoutEffect(() => {
+    if (open !== "plot" || !knownArrival) return;
+    const root = document.getElementById('root');
+    if (!root) return;
+    const max = root.scrollWidth - root.clientWidth;
+    root.scrollLeft = Math.min(Math.max(0, plotScrollLeftRef.current), max);
+  }, [open, knownArrival, plotScrollLeftRef]);
   const dim: CSSProperties | undefined = dominated ? { opacity: 0.8 } : undefined;
 
   if (itinerary.samples.length === 0) {
@@ -66,6 +75,7 @@ const Itinerary = ({ itinerary, knownArrival, baseAt, plotCenteredRef, dominated
           itinerary={itinerary as SolvedTrip}
           baseAt={baseAt}
           plotCenteredRef={plotCenteredRef}
+          plotScrollLeftRef={plotScrollLeftRef}
           animate={animatePlot}
           dimmed={dominated}
         />

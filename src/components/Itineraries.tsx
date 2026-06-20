@@ -36,10 +36,27 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
   const [showSlower, setShowSlower] = useState(false);
   const prevAtOffset = useRef(atOffset);
   const plotCenteredRef = useRef(false);
+  const plotScrollLeftRef = useRef(0);
+  const planGeneration = useRef(0);
 
   useEffect(() => {
     plotCenteredRef.current = false;
+    plotScrollLeftRef.current = 0;
   }, [from.lat, from.lon, to.lat, to.lon]);
+
+  useEffect(() => {
+    const root = document.getElementById('root');
+    if (!root) return;
+    const onScroll = () => {
+      // Only track horizontal scroll while plots are wide; closing plots clamps
+      // scrollLeft to 0 and would overwrite the saved position.
+      if (root.scrollWidth > root.clientWidth) {
+        plotScrollLeftRef.current = root.scrollLeft;
+      }
+    };
+    root.addEventListener('scroll', onScroll, { passive: true });
+    return () => root.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     if (prevAtOffset.current !== atOffset) {
@@ -72,14 +89,20 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
     // Compute trips
     let cancelled = false;
     let loadedCached = false;
+    const generation = ++planGeneration.current;
     setLoading(true);
+    setItineraries([]);
+    setPreparingTrips(undefined);
+    setArrivalTrips([]);
+    setDepartureTrips([]);
+    setTripErrors([]);
     const loadTrips = (itins: OTPItinerary[]) => {
       loadedCached = true;
-      if (cancelled) return;
+      if (cancelled || generation !== planGeneration.current) return;
       setItineraries(itins);
       const preparingTrips = itins.map(itinerary =>
         prepareTripEvaluation(itinerary, baseAt));
-      if (cancelled) return;
+      if (cancelled || generation !== planGeneration.current) return;
       setPreparingTrips(preparingTrips);
     };
     const error = (err: any) => {
@@ -106,11 +129,12 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
   // If arrivalTime is not present: calculate arrival times and dominators
   useEffect(() => {
     let cancelled = false;
+    const generation = planGeneration.current;
     if (preparingTrips === undefined || arrivalTime) {
       return;
     }
     (async () => {
-      if (cancelled) return;
+      if (cancelled || generation !== planGeneration.current) return;
       const at = fromMins(mins(baseAt) + atOffset);
       const solving: Promise<SolvedTrip | TripError | undefined>[] =
         preparingTrips.map(preparing =>
@@ -121,7 +145,7 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
             })));
       const solved: (SolvedTrip | TripError)[] = (await Promise.all(solving))
         .filter(p => p !== undefined);
-      if (cancelled) return;
+      if (cancelled || generation !== planGeneration.current) return;
       const doms = arrivalsWithDominators(sortedByArrival(solved.filter(s => !('error' in s)) as SolvedTrip[]));
       const errors = solved.filter(s => 'error' in s) as TripError[];
       if (atOffset === 0) {
@@ -140,11 +164,12 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
   // If arrivalTime is present: calculate arrivalProbs and departuresWithDominators
   useEffect(() => {
     let cancelled = false;
+    const generation = planGeneration.current;
     if (preparingTrips === undefined || !arrivalTime) {
       return;
     }
     (async () => {
-      if (cancelled) return;
+      if (cancelled || generation !== planGeneration.current) return;
       const at = fromMins(mins(baseAt) + atOffset);
       const solving: Promise<DepartureData | TripError | undefined>[] =
         preparingTrips.map(preparing =>
@@ -160,11 +185,12 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
                 .catch(error => {
                   return { name: prepared.name, trip: prepared.enriched, error };
                 })));
-      const solved: DepartureData[] = (await Promise.all(solving))
+      const all = await Promise.all(solving);
+      if (cancelled || generation !== planGeneration.current) return;
+      const solved: DepartureData[] = all
         .filter(p => p !== undefined && !('error' in p)) as DepartureData[];
-      const errors = solved.filter(s => 'error' in s) as TripError[];
+      const errors = all.filter(s => s !== undefined && 'error' in s) as TripError[];
       setTripErrors(errors);
-      if (cancelled) return;
       const doms = departuresWithDominators(solved);
       if (atOffset === 0) {
         setDisplayOrder(doms.map((d) => d.name));
@@ -206,17 +232,18 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
           Show slower options
         </label>
       )}
-      {ordered.map((d) => {
+      {ordered.map((d, i) => {
         if (d.dominated && !showSlower) {
           return null;
         }
         return (
           <Itinerary
-            key={d.name}
+            key={`${i}-${d.name}`}
             itinerary={d as any}
             knownArrival={!!arrivalTime}
             baseAt={baseAt}
             plotCenteredRef={plotCenteredRef}
+            plotScrollLeftRef={plotScrollLeftRef}
             dominated={d.dominated}
           />
         );

@@ -19,9 +19,16 @@ function centerPeakInRoot(svg: SVGSVGElement, peakIndex: number) {
   root.scrollLeft = Math.min(Math.max(0, targetScrollLeft), maxScrollLeft);
 }
 
-const ArrivalPlots = ({ trips, startAt, plotCenteredRef, animate = false, dimmed = false }:
+function restoreScrollInRoot(scrollLeft: number) {
+  const root = document.getElementById('root');
+  if (!root) return;
+  const maxScrollLeft = root.scrollWidth - root.clientWidth;
+  root.scrollLeft = Math.min(Math.max(0, scrollLeft), maxScrollLeft);
+}
+
+const ArrivalPlots = ({ trips, startAt, plotCenteredRef, plotScrollLeftRef, animate = false, dimmed = false }:
     { trips: SolvedTrip[], startAt: Date, plotCenteredRef: MutableRefObject<boolean>,
-      animate?: boolean, dimmed?: boolean }) => {
+      plotScrollLeftRef: MutableRefObject<number>, animate?: boolean, dimmed?: boolean }) => {
   const dimStyle = dimmed ? { opacity: 0.8 } : undefined;
   const { height, buckets } = bucketsFor(trips, startAt);
   const firstPlotSvgRef = useRef<SVGSVGElement | null>(null);
@@ -29,12 +36,21 @@ const ArrivalPlots = ({ trips, startAt, plotCenteredRef, animate = false, dimmed
   const peakIndex = firstBuckets.length > 0 ? peakBucketIndex(firstBuckets) : -1;
 
   useLayoutEffect(() => {
-    if (peakIndex < 0 || plotCenteredRef.current) return;
+    if (peakIndex < 0) return;
     const svg = firstPlotSvgRef.current;
     if (!svg) return;
-    centerPeakInRoot(svg, peakIndex);
-    plotCenteredRef.current = true;
-  }, [peakIndex, plotCenteredRef, startAt.getTime(), trips.length]);
+
+    if (!plotCenteredRef.current) {
+      centerPeakInRoot(svg, peakIndex);
+      plotCenteredRef.current = true;
+      const root = document.getElementById('root');
+      if (root && root.scrollWidth > root.clientWidth) {
+        plotScrollLeftRef.current = root.scrollLeft;
+      }
+    } else {
+      restoreScrollInRoot(plotScrollLeftRef.current);
+    }
+  }, [peakIndex, plotCenteredRef, plotScrollLeftRef, startAt.getTime(), trips.length]);
 
   const errorMessage = (trip: SolvedTrip) =>
     `${Math.floor(trip.errors * 50)} dots are missing because of a hard-to-predict connection :(`;
