@@ -30,7 +30,6 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
   const [departureTrips, setDepartureTrips] = useState<DepartureData[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
-  const [doneLoadingWhenEffectDone, setDoneLoadingWhenEffectDone] = useState(false);
   const [tripErrors, setTripErrors] = useState<TripError[]>([]);
   const [displayOrder, setDisplayOrder] = useState<string[] | null>(null);
   const [showSlower, setShowSlower] = useState(false);
@@ -38,6 +37,8 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
   const plotCenteredRef = useRef(false);
   const plotScrollLeftRef = useRef(0);
   const planGeneration = useRef(0);
+  const planDone = useRef(false);
+  const preparingComplete = useRef(false);
 
   useEffect(() => {
     plotCenteredRef.current = false;
@@ -90,6 +91,9 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
     let cancelled = false;
     let loadedCached = false;
     const generation = ++planGeneration.current;
+    cancelled = false;
+    planDone.current = false;
+    preparingComplete.current = false;
     setLoading(true);
     setItineraries([]);
     setPreparingTrips(undefined);
@@ -99,6 +103,7 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
     const loadTrips = (itins: OTPItinerary[]) => {
       loadedCached = true;
       if (cancelled || generation !== planGeneration.current) return;
+      preparingComplete.current = false;
       setItineraries(itins);
       const preparingTrips = itins.map(itinerary =>
         prepareTripEvaluation(itinerary, baseAt));
@@ -106,21 +111,21 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
       setPreparingTrips(preparingTrips);
     };
     const error = (err: any) => {
+      if (cancelled || generation !== planGeneration.current) return;
       if (loadedCached)
         setErrorMessage("Routes MAY be out of date due to error: " + err);
       else
         setErrorMessage("Error loading routes: " + err);
-      // This is set to false when the effect completes
-      // If it is true, the effect is not complete on the CACHED plan.
-      // So we wait and allow loading to be set to false when the effect completes.
-      // However, if it is false, the effect is COMPLETE on the cached plan, but loading has not yet been set to false because we were waiting for a remote plan.
-      if (!doneLoadingWhenEffectDone) {
+      planDone.current = true;
+      setLoading(false);
+    };
+    const done = () => {
+      if (cancelled || generation !== planGeneration.current) return;
+      planDone.current = true;
+      if (preparingComplete.current) {
         setLoading(false);
       }
-    }
-    const done = () => {
-      setDoneLoadingWhenEffectDone(true);
-    }
+    };
     setDisplayOrder(null);
     predictivePlan(from, to, baseAt, loadTrips, done, error);
     return () => { cancelled = true; };
@@ -153,10 +158,10 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
       }
       setArrivalTrips(doms);
       setTripErrors(errors);
-      if (doneLoadingWhenEffectDone) {
+      preparingComplete.current = true;
+      if (planDone.current) {
         setLoading(false);
       }
-      setDoneLoadingWhenEffectDone(false);
     })();
     return () => { cancelled = true; };
   }, [preparingTrips, baseAt, atOffset, arrivalTime]);
@@ -196,10 +201,10 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
         setDisplayOrder(doms.map((d) => d.name));
       }
       setDepartureTrips(doms);
-      if (doneLoadingWhenEffectDone) {
+      preparingComplete.current = true;
+      if (planDone.current) {
         setLoading(false);
       }
-      setDoneLoadingWhenEffectDone(false);
     })();
     return () => { cancelled = true; };
   }, [preparingTrips, itineraries, baseAt, atOffset, arrivalTime]);
