@@ -75,6 +75,12 @@ const plan = async (from: Located, to: Located, start: Date): Promise<Itinerary[
   return uniqueItineraries(itineraries);
 };
 
+export const isWalkOnlyItinerary = (itinerary: Itinerary): boolean =>
+  itinerary.legs.length > 0 && itinerary.legs.every(leg => leg.mode === "WALK");
+
+export const walkingMinutes = (itinerary: Itinerary): number =>
+  Math.round(itinerary.legs.reduce((total, leg) => total + leg.duration, 0) / 60);
+
 export const uniqueItineraries = (itineraries: Itinerary[]): Itinerary[] => {
   const key = (i: Itinerary) =>
     JSON.stringify(i.legs.map(({ from: { name: from }, to: { name: to } }) =>

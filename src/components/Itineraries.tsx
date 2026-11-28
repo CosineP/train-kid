@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { predictivePlan } from "../planning/planning";
+import { isWalkOnlyItinerary, predictivePlan, walkingMinutes } from "../planning/planning";
 import { computeTripArrivalTimes, PreparedTrip, prepareTripEvaluation, SolvedTrip, TripError } from "../../model";
 import { arrivalsWithDominators, sortedByArrival, departuresWithDominators } from "../../model/analysis";
 import { Itinerary as OTPItinerary } from "@opentripplanner/types";
@@ -31,6 +31,7 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
   const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [tripErrors, setTripErrors] = useState<TripError[]>([]);
+  const [walkOnlyMinutes, setWalkOnlyMinutes] = useState<number | null>(null);
   const [displayOrder, setDisplayOrder] = useState<string[] | null>(null);
   const [showSlower, setShowSlower] = useState(false);
   const prevAtOffset = useRef(atOffset);
@@ -100,12 +101,26 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
     setArrivalTrips([]);
     setDepartureTrips([]);
     setTripErrors([]);
+    setErrorMessage(undefined);
+    setWalkOnlyMinutes(null);
     const loadTrips = (itins: OTPItinerary[]) => {
       loadedCached = true;
       if (cancelled || generation !== planGeneration.current) return;
       preparingComplete.current = false;
-      setItineraries(itins);
-      const preparingTrips = itins.map(itinerary =>
+
+      if (itins.length > 0 && itins.every(isWalkOnlyItinerary)) {
+        setWalkOnlyMinutes(walkingMinutes(itins[0]));
+        setItineraries([]);
+        setPreparingTrips([]);
+        preparingComplete.current = true;
+        if (planDone.current) setLoading(false);
+        return;
+      }
+
+      setWalkOnlyMinutes(null);
+      const usableItins = itins.filter(itin => !isWalkOnlyItinerary(itin));
+      setItineraries(usableItins);
+      const preparingTrips = usableItins.map(itinerary =>
         prepareTripEvaluation(itinerary, baseAt));
       if (cancelled || generation !== planGeneration.current) return;
       setPreparingTrips(preparingTrips);
@@ -263,6 +278,13 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
       )}
       {errorMessage && <p className="error">{errorMessage}</p>}
       {loading && <p>⌛</p>}
+      {walkOnlyMinutes !== null && (
+        <p>Just friggin walk there, bud ({walkOnlyMinutes} mins).</p>
+      )}
+      {!loading && planDone.current && preparingComplete.current && walkOnlyMinutes === null &&
+        ordered.length === 0 && tripErrors.length === 0 && !errorMessage && (
+          <p>You can't get there from here.</p>
+        )}
     </>
   );
 };
