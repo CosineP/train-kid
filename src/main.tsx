@@ -9,6 +9,12 @@ const init = () =>
     </StrictMode>,
   );
 
+const debug = import.meta.env.DEV && new URLSearchParams(location.search).has('debug');
+if (debug) {
+  const root = document.getElementById('root');
+  if (root) root.style.maxWidth = 'none';
+}
+
 if (localStorage.getItem('first-use') !== null)
   init();
 

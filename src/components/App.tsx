@@ -5,6 +5,7 @@ import FlashMessage from './FlashMessage';
 import { useGTFSChecker } from '../services/gtfsChecker';
 import NearbyRoutes from './NearbyRoutes';
 import Feedback from './Feedback';
+import Debug from './Debug';
 
 type Geolocation = {
   lat: number;
@@ -12,6 +13,10 @@ type Geolocation = {
 };
 
 const App: React.FC = () => {
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('debug')) {
+    return <Debug />;
+  }
+
   const { updateInfo } = useGTFSChecker();
   const [showFlashMessage, setShowFlashMessage] = React.useState(false);
   const [here, setHere] = React.useState<Geolocation | null>(null);
