@@ -26,6 +26,7 @@ const Itinerary = ({ itinerary, knownArrival, baseAt, plotCenteredRef, plotScrol
   const [open, setOpen] = useState<"plot" | "directions" | null>(null);
   const plotEverOpened = useRef(false);
   const animatePlot = open === "plot" && !plotEverOpened.current;
+  const showDirections = !("contingent" in itinerary && itinerary.contingent);
 
   useEffect(() => {
     if (open === "plot") plotEverOpened.current = true;
@@ -61,11 +62,13 @@ const Itinerary = ({ itinerary, knownArrival, baseAt, plotCenteredRef, plotScrol
         {open === "plot" ? '▾ ' : '▸ '}
         <span style={{ textDecoration: "underline" }}>Plot</span>
       </button>
-      <span style={{ padding: "0 0.5em" }}>|</span>
-      <button type="button" onClick={() => setOpen(open === "directions" ? null : "directions")} className="expandable short">
-        {open === "directions" ? '▾ ' : '▸ '}
-        <span style={{ textDecoration: "underline" }}>Directions</span>
-      </button>
+      {showDirections && <>
+        <span style={{ padding: "0 0.5em" }}>|</span>
+        <button type="button" onClick={() => setOpen(open === "directions" ? null : "directions")} className="expandable short">
+          {open === "directions" ? '▾ ' : '▸ '}
+          <span style={{ textDecoration: "underline" }}>Directions</span>
+        </button>
+      </>}
     </div>
     {open === "plot" && (
       knownArrival ? (
@@ -81,7 +84,7 @@ const Itinerary = ({ itinerary, knownArrival, baseAt, plotCenteredRef, plotScrol
         />
       )
     )}
-    {open === "directions" && <Directions trip={itinerary.trip} />}
+    {showDirections && open === "directions" && <Directions trip={itinerary.trip} />}
   </>;
 };
 

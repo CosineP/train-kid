@@ -6,6 +6,7 @@ import { Itinerary as OTPItinerary } from "@opentripplanner/types";
 import type { Located } from './LocationInput';
 import { arrivalProbs } from "../workers/solverWorker";
 import { Exp } from "../../model/trips/syntax";
+import { contingentForRoutes, splitCommonPrefix } from "../../model";
 import Expandable from "./Expandable";
 import Itinerary from "./Itinerary";
 import { fromMins, mins } from "../../model/util";
@@ -156,18 +157,59 @@ const Itineraries = ({ from, to, baseAt, atOffset, arrivalTime }: {
     (async () => {
       if (cancelled || generation !== planGeneration.current) return;
       const at = fromMins(mins(baseAt) + atOffset);
+      const prepared = await Promise.all(preparingTrips);
       const solving: Promise<SolvedTrip | TripError | undefined>[] =
-        preparingTrips.map(preparing =>
-          preparing.then(prepared =>
-            prepared && computeTripArrivalTimes(prepared, at)
-            .catch(error => {
-              return { name: prepared.name, trip: prepared.enriched, error };
-            })));
+        prepared.map(preparedTrip =>
+          preparedTrip
+            ? computeTripArrivalTimes(preparedTrip, at)
+              .catch(error => ({
+                name: preparedTrip.name,
+                trip: preparedTrip.enriched,
+                error,
+              }))
+            : Promise.resolve(undefined));
       const solved: (SolvedTrip | TripError)[] = (await Promise.all(solving))
         .filter(p => p !== undefined);
       if (cancelled || generation !== planGeneration.current) return;
-      const doms = arrivalsWithDominators(sortedByArrival(solved.filter(s => !('error' in s)) as SolvedTrip[]));
-      const errors = solved.filter(s => 'error' in s) as TripError[];
+      const contingentTrips: SolvedTrip[] = [];
+      const contingentErrors: TripError[] = [];
+      for (let i = 0; i < prepared.length; i++) {
+        const A = prepared[i];
+        if (!A) continue;
+        for (let j = i + 1; j < prepared.length; j++) {
+          const B = prepared[j];
+          if (!B) continue;
+          const split = splitCommonPrefix(A.grounded, B.grounded);
+          if (!split?.commonPrefix.steps.some(step => step.kind === "leg")) continue;
+
+          const name = `${A.name} | ${B.name}`;
+          try {
+            const Contingent = contingentForRoutes(A.grounded, B.grounded, 0.85, at);
+            if (!Contingent) continue;
+            const sampleCount = Math.floor(50 - 50 * Contingent.errors);
+            contingentTrips.push({
+              name,
+              samples: Contingent.arrival.toQuantiles(sampleCount).map(fromMins),
+              errors: Contingent.errors,
+              itinerary: A.itinerary,
+              trip: split.commonPrefix,
+              dominated: false,
+              leaveBy: null,
+              contingent: true,
+            });
+          } catch (error) {
+            contingentErrors.push({
+              name,
+              trip: split.commonPrefix,
+              error: error instanceof Error ? error : new Error(String(error)),
+            });
+          }
+        }
+      }
+
+      const allSolved = [...solved, ...contingentTrips, ...contingentErrors];
+      const doms = arrivalsWithDominators(sortedByArrival(allSolved.filter(s => !('error' in s)) as SolvedTrip[]));
+      const errors = allSolved.filter(s => 'error' in s) as TripError[];
       if (atOffset === 0) {
         setDisplayOrder(doms.map((d) => d.name));
       }
